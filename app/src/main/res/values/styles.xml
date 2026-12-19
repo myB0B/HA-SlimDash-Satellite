@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Setup assistant and local menu: system dark theme (Holo on Android 4.4, Material from 5.0). -->
+    <style name="Setup" parent="android:Theme.Holo.NoActionBar" />
+</resources>

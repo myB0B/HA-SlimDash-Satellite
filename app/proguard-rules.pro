@@ -1,0 +1,3 @@
+-dontwarn org.slf4j.**
+-dontwarn javax.naming.**
+-keep class org.bouncycastle.crypto.** { *; }

@@ -1,0 +1,149 @@
+blueprint:
+  name: SlimDash Satellite - battery charge
+  author: SlimDash Satellite
+  description: >
+    Keeps a wall tablet's battery between two levels with a smart plug, so it does not stay at 100 %
+    all the time (a battery always full, warm and plugged in tends to swell).
+
+
+    The plug is turned **on** at or below the low level and **off** at or above the high level; in between
+    nothing changes. It is also turned off when the battery is too hot, and turned on when the tablet has
+    not been heard from for a while (an empty battery, so it can start again).
+
+
+    Made for SlimDash Satellite (battery and battery temperature sensors), works with any battery sensor.
+  domain: automation
+  source_url: https://github.com/myB0B/HA-SlimDash-Satellite/blob/main/blueprints/automation/slimdash_satellite_charge.yaml
+  input:
+    battery:
+      name: Battery level
+      description: The tablet's battery sensor (%).
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              device_class: battery
+    charger:
+      name: Charger plug
+      description: The smart plug the charger is plugged into.
+      selector:
+        entity:
+          filter:
+            - domain: switch
+    low:
+      name: Start charging at
+      default: 20
+      selector:
+        number:
+          min: 5
+          max: 90
+          step: 5
+          unit_of_measurement: "%"
+    high:
+      name: Stop charging at
+      description: Must be above the start level.
+      default: 80
+      selector:
+        number:
+          min: 15
+          max: 100
+          step: 5
+          unit_of_measurement: "%"
+    temperature:
+      name: Battery temperature (optional)
+      description: >
+        SlimDash Satellite's "Battery temperature" sensor (a diagnostic entity of the device).
+        Leave empty to not use it.
+      default: ""
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              device_class: temperature
+    max_temperature:
+      name: Stop charging above
+      description: Charging stops while the battery is hotter than this, whatever its level.
+      default: 40
+      selector:
+        number:
+          min: 30
+          max: 50
+          step: 1
+          unit_of_measurement: "°C"
+    unreachable_minutes:
+      name: Charge when not heard from for
+      description: >
+        The plug is turned on when the battery sensor has been unavailable for this long
+        (the tablet may be off with an empty battery). 0 to never do it.
+      default: 15
+      selector:
+        number:
+          min: 0
+          max: 240
+          step: 5
+          unit_of_measurement: min
+
+mode: queued
+max: 5
+
+variables:
+  battery: !input battery
+  charger: !input charger
+  low: !input low
+  high: !input high
+  temperature: !input temperature
+  max_temperature: !input max_temperature
+  unreachable_minutes: !input unreachable_minutes
+
+triggers:
+  - trigger: state
+    entity_id: !input battery
+  - trigger: state
+    entity_id: !input battery
+    to:
+      - unavailable
+      - unknown
+    for:
+      minutes: !input unreachable_minutes
+    id: unreachable
+  - trigger: homeassistant
+    event: start
+  # Catches anything missed (plug switched by hand, a restart in between, the temperature going down).
+  - trigger: time_pattern
+    minutes: /15
+
+actions:
+  - variables:
+      level: "{{ states(battery) | float(-1) }}"
+      temp: "{{ states(temperature) | float(-100) if temperature else -100 }}"
+      plug_on: "{{ is_state(charger, 'on') }}"
+      lost_for: >
+        {% set s = states[battery] %}
+        {% if s is none or s.state in ['unavailable', 'unknown'] %}
+          {{ ((now() - (s.last_changed if s is not none else now())).total_seconds() / 60) | round(0) }}
+        {% else %}-1{% endif %}
+  - choose:
+      # Battery too hot: stop, whatever the level.
+      - conditions: "{{ temp > max_temperature and plug_on }}"
+        sequence:
+          - action: switch.turn_off
+            target:
+              entity_id: "{{ charger }}"
+      # Not heard from: probably off with an empty battery.
+      - conditions: >
+          {{ level < 0 and unreachable_minutes > 0 and lost_for >= unreachable_minutes
+             and is_state(charger, 'off') }}
+        sequence:
+          - action: switch.turn_on
+            target:
+              entity_id: "{{ charger }}"
+      - conditions: "{{ level >= 0 and level >= high and plug_on }}"
+        sequence:
+          - action: switch.turn_off
+            target:
+              entity_id: "{{ charger }}"
+      - conditions: "{{ level >= 0 and level <= low and not plug_on and temp <= max_temperature }}"
+        sequence:
+          - action: switch.turn_on
+            target:
+              entity_id: "{{ charger }}"
