@@ -142,6 +142,16 @@ install an APK yourself over the installed app.
 
 This works on Android 4.4 too, although the system can no longer connect to GitHub: the app brings what is missing.
 
+### Test versions
+
+*App · Versions offered* (also in the local menu) chooses what the app looks for:
+
+- **Stable** (default): the versions published from the `main` branch;
+- **Dev**: also the test versions published from the `dev` branch, such as `0.6.1-dev1`. They are newer and less tested.
+
+Android does not go back to an older version. When you return to *Stable*, the device keeps its test version until a newer
+stable one is published.
+
 ## Adding the device to Home Assistant
 
 1. Open **Settings > Devices & services**. The device appears as discovered, under `slimdash-<name>`.
@@ -485,6 +495,7 @@ ESPHome tools, not in Home Assistant. Entities marked * exist only if the device
 | App · Version | Application · Version | sensor | `app_version` | |
 | App · Update | Application · Mise à jour | update | `app_update` | Install only downloads: see [Updates](#updates) |
 | App · Check for updates | Application · Rechercher les mises à jour | switch | `check_updates` | once a day |
+| App · Versions offered | Application · Versions proposées | select | `update_channel` | Stable or Dev: see [Test versions](#test-versions) |
 | App · Restart | Application · Redémarrer | button | `restart` | |
 | App · Block swipes | Application · Bloquer les balayages | switch | `block_swipes` | |
 | App · Home screen | Application · Écran d'accueil | switch | `launcher` | |

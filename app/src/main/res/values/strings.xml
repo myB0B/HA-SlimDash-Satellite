@@ -226,6 +226,10 @@
     <!-- Updates of the app -->
     <string name="ha_app_update">App · Update</string>
     <string name="ha_check_updates">App · Check for updates</string>
+    <string name="ha_update_channel">App · Versions offered</string>
+    <string name="update_channel">Versions offered · %1$s</string>
+    <string name="update_channel_stable">Stable</string>
+    <string name="update_channel_dev">Dev (test versions)</string>
     <string name="update_check">Look for a new version</string>
     <string name="update_checking">Looking for a new version…</string>
     <string name="update_auto">Look for new versions every day</string>

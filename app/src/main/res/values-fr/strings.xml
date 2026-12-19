@@ -225,6 +225,10 @@
     <!-- Updates of the app -->
     <string name="ha_app_update">Application · Mise à jour</string>
     <string name="ha_check_updates">Application · Rechercher les mises à jour</string>
+    <string name="ha_update_channel">Application · Versions proposées</string>
+    <string name="update_channel">Versions proposées · %1$s</string>
+    <string name="update_channel_stable">Stables</string>
+    <string name="update_channel_dev">Dev (versions d\'essai)</string>
     <string name="update_check">Rechercher une nouvelle version</string>
     <string name="update_checking">Recherche d\'une nouvelle version…</string>
     <string name="update_auto">Rechercher une nouvelle version chaque jour</string>

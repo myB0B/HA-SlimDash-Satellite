@@ -138,6 +138,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("check_updates", true)
         set(v) { prefs.edit().putBoolean("check_updates", v).apply() }
 
+    /** Also proposes the test versions, published from the dev branch. */
+    var devUpdates: Boolean
+        get() = prefs.getBoolean("dev_updates", false)
+        set(v) { prefs.edit().putBoolean("dev_updates", v).apply() }
+
     /** Kiosk option: swallow the swipes that open the notification shade (see Kiosk). */
     var blockSwipes: Boolean
         get() = prefs.getBoolean("block_swipes", false)

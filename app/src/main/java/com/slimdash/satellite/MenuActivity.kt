@@ -196,6 +196,7 @@ class MenuActivity : Activity() {
             Updates.setAuto(!settings.checkUpdates)
             build()
         })
+        col.addFull(Ui.button(this, getString(R.string.update_channel, channelName(settings.devUpdates))) { chooseChannel() })
         col.addFull(Ui.button(this, getString(R.string.menu_android_settings)) {
             Ui.open(this, Intent(android.provider.Settings.ACTION_SETTINGS))
         })
@@ -205,6 +206,20 @@ class MenuActivity : Activity() {
     }
 
     // ---- New version of the app ----
+
+    private fun channelName(dev: Boolean) = getString(if (dev) R.string.update_channel_dev else R.string.update_channel_stable)
+
+    private fun chooseChannel() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.ha_update_channel)
+            .setSingleChoiceItems(arrayOf(channelName(false), channelName(true)), if (settings.devUpdates) 1 else 0) { d, i ->
+                d.dismiss()
+                Updates.setDev(i == 1)
+                build()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
 
     private var updateButton: android.widget.Button? = null
 

@@ -18,9 +18,11 @@ import android.provider.OpenableColumns
 import com.slimdash.satellite.esphome.EntityCategory
 import com.slimdash.satellite.esphome.EspHomeServer
 import com.slimdash.satellite.esphome.LogLevel
+import com.slimdash.satellite.esphome.SelectEntity
 import com.slimdash.satellite.esphome.SwitchEntity
 import com.slimdash.satellite.esphome.UpdateEntity
 import com.slimdash.satellite.esphome.UpdateState
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileNotFoundException
@@ -37,6 +39,8 @@ object Updates {
     private const val FIRST_CHECK_MS = 60_000L
     private const val CHECK_MS = 24 * 3600_000L
     private const val RETRY_MS = 3 * 3600_000L
+    private const val STABLE = "Stable"
+    private const val DEV = "Dev"
     private const val MAX_SIZE = 100L * 1024 * 1024
 
     /** A published version; [sha256] as GitHub gives it, empty if it does not. */
@@ -66,10 +70,15 @@ object Updates {
     private val auto = SwitchEntity(
         entityMeta("check_updates", R.string.ha_check_updates, icon = "mdi:update", category = EntityCategory.CONFIG)
     ) { on -> setAuto(on) }
+    private val channel = SelectEntity(
+        entityMeta("update_channel", R.string.ha_update_channel, icon = "mdi:source-branch", category = EntityCategory.CONFIG),
+        listOf(STABLE, DEV)
+    ) { v -> setDev(v == DEV) }
 
     fun addTo(server: EspHomeServer) {
         server.addEntity(entity)
         server.addEntity(auto)
+        server.addEntity(channel)
     }
 
     fun start(context: Context, settings: Settings, log: (LogLevel, String) -> Unit) {
@@ -100,6 +109,19 @@ object Updates {
         handler?.post { publish() }
     }
 
+    /** Chooses between the stable versions and the test ones, and looks at once. */
+    fun setDev(on: Boolean) {
+        settings.devUpdates = on
+        handler?.post {
+            if (!on && available?.version?.contains('-') == true) { // no longer proposed, even without network
+                available = null
+                save(null)
+            }
+            publish()
+        }
+        check()
+    }
+
     // ---- Looking for a version ----
 
     private val periodic = Runnable { schedule(if (look() == null) CHECK_MS else RETRY_MS) }
@@ -118,9 +140,14 @@ object Updates {
     }
 
     private fun look(): String? = try {
-        val found = GitHub(context).get("https://api.github.com/repos/${context.getString(R.string.update_repo)}/releases/latest").use { r ->
+        val dev = settings.devUpdates
+        // "latest" leaves out the test versions, published as pre-releases.
+        val path = if (dev) "releases?per_page=30" else "releases/latest"
+        val found = GitHub(context).get("https://api.github.com/repos/${context.getString(R.string.update_repo)}/$path").use { r ->
             when (r.code) {
-                200 -> parse(JSONObject(r.body.readBytes().toString(Charsets.UTF_8)))
+                200 -> r.body.readBytes().toString(Charsets.UTF_8).let { text ->
+                    if (dev) newest(JSONArray(text)) else parse(JSONObject(text))
+                }
                 404 -> null // nothing published
                 else -> throw IOException("HTTP ${r.code}")
             }
@@ -147,16 +174,27 @@ object Updates {
         )
     }
 
-    /** "0.10.0" is newer than "0.9.2"; "0.6.0" is newer than "0.6.0-dev". */
+    private fun newest(list: JSONArray): Release? {
+        var best: Release? = null
+        for (i in 0 until list.length()) {
+            val r = parse(list.getJSONObject(i)) ?: continue
+            if (best == null || isNewer(r.version, best.version)) best = r
+        }
+        return best
+    }
+
+    /** 0.6.0 < 0.6.1-dev1 < 0.6.1-dev2 < 0.6.1 < 0.10.0 */
     fun isNewer(a: String, b: String): Boolean {
+        // A version without suffix comes after all its test versions.
         fun numbers(v: String) = v.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
+        fun test(v: String) = if ('-' in v) v.substringAfter('-').filter { it.isDigit() }.toIntOrNull() ?: 0 else Int.MAX_VALUE
         val x = numbers(a)
         val y = numbers(b)
         for (i in 0 until maxOf(x.size, y.size)) {
             val d = x.getOrElse(i) { 0 }.compareTo(y.getOrElse(i) { 0 })
             if (d != 0) return d > 0
         }
-        return '-' in b && '-' !in a
+        return test(a) > test(b)
     }
 
     // The last known version, so that a restart does not forget it.
@@ -177,6 +215,7 @@ object Updates {
     private fun publish() {
         val r = available
         auto.publish(settings.checkUpdates)
+        channel.publish(if (settings.devUpdates) DEV else STABLE)
         entity.publish(UpdateState(
             current, r?.version ?: current, "SlimDash Satellite",
             // Shown by Home Assistant as the release notes.
