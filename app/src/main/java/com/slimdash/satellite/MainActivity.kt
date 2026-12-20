@@ -333,6 +333,19 @@ class MainActivity : Activity(), DisplayControl {
         }
 
         open fun refused(error: SslError) {}
+
+        /** The renderer of the screensaver died: the screen stays black until the next standby, the app goes on. */
+        @TargetApi(26) // only called from Android 8
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            SatelliteBus.log(LogLevel.WARN, "Renderer of the screensaver gone (crash: ${detail.didCrash()})")
+            root.removeView(view)
+            view.destroy()
+            if (screensaver === view) {
+                screensaver = null
+                standbyView.visibility = View.VISIBLE // black, instead of the dashboard behind
+            }
+            return true
+        }
     }
 
     private inner class Client : PageClient() {

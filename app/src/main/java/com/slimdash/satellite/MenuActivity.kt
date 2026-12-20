@@ -391,7 +391,12 @@ class MenuActivity : Activity() {
                     else update()
                 }
             }
-            Updates.ready() != null -> Updates.install(this)
+            Updates.ready() != null -> if (!Miui.isMiui) Updates.install(this) else AlertDialog.Builder(this)
+                .setTitle(getString(R.string.update_title, release.version))
+                .setMessage(R.string.update_miui) // MIUI then blocks the start of the app after its own update
+                .setPositiveButton(R.string.update_install_short) { _, _ -> Updates.install(this) }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
             else -> AlertDialog.Builder(this)
                 .setTitle(getString(R.string.update_title, release.version))
                 .setMessage(release.notes.ifBlank { release.page })

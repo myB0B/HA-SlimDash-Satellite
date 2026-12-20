@@ -13,7 +13,7 @@ app (add-on) that publishes light versions of your dashboards for old devices. I
 
 It runs on **Android 4.4 and later**, so devices the official Companion app no longer supports get a second life.
 
-> **Beta.** Version 0.6.0. Tested on a Samsung Galaxy Tab 3 7.0 (Android 4.4.2) and a Xiaomi Redmi 9A
+> **Beta.** Version 0.6.1. Tested on a Samsung Galaxy Tab 3 7.0 (Android 4.4.2) and a Xiaomi Redmi 9A
 > (Android 11, MIUI). Other devices should work, but have not been tried.
 
 ## Contents
@@ -136,6 +136,10 @@ by itself.**
 
 The installation is always done by hand, on the device: press *Install version…* in the *App updates* section of the local menu, and confirm. The
 first time, Android asks you to allow SlimDash Satellite to install apps. Settings and key are kept.
+
+**On Xiaomi devices**, press **Open** at the end of the installation, not *Done*: MIUI removes the *Autostart* permission
+at each update, so the app cannot start again by itself. Then allow it again: local menu, *Kiosk mode*, *Start the app at
+boot*.
 
 To stop the daily search, turn off *App · Check for updates*. You can still look for a version from the local menu, or
 install an APK yourself over the installed app.
@@ -553,6 +557,7 @@ reach a server that allows only recent encryption; use `http://` for them.
 MIUI limits apps more than plain Android does. In the settings of the app, allow:
 
 - **Autostart**: otherwise the dashboard does not come back after a reboot. The local menu opens the right page.
+  **MIUI removes it at each update of the app**: allow it again afterwards.
 - **Show on lock screen** and **Display pop-up windows while running in the background**, under *Other permissions*:
   otherwise the dashboard may stay behind the lock screen.
 - **Battery saver: no restrictions.**

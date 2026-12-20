@@ -248,6 +248,8 @@
     <string name="update_download_short">Download</string>
     <string name="update_downloading">Downloading version %1$s: %2$d %%</string>
     <string name="update_install">Install version %1$s</string>
+    <string name="update_install_short">Install</string>
+    <string name="update_miui">At the end of the installation, press \"Open\", not \"Done\": Xiaomi keeps the app from starting again by itself.\n\nXiaomi also removes the autostart permission. Allow it again afterwards in \"Kiosk mode\", \"Start the app at boot\".</string>
     <string name="update_allow">Allow SlimDash Satellite to install apps, then come back and install again.</string>
     <string name="update_summary">Install only downloads the update to the device. Then open the local menu on the device (5 taps in the top left corner) and install it.</string>
     <string name="update_ready_title">Version %1$s downloaded</string>
