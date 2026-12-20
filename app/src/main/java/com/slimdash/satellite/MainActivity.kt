@@ -113,13 +113,10 @@ class MainActivity : Activity(), DisplayControl {
         settings.useWideViewPort = true // the page's viewport is used, which the zoom relies on
         settings.userAgentString = settings.userAgentString + " SlimDashSatellite/" +
             BuildConfigCompat.versionName(this@MainActivity)
-        if (screensaverPage) {
-            webViewClient = PageClient() // the screensaver has no offline page: it stays black
-            return@apply
-        }
-        webViewClient = Client()
+        // The screensaver has no offline page: it stays black.
+        webViewClient = if (screensaverPage) PageClient() else Client()
         // Rotation or window change: the zoomed page needs its width again.
-        addOnLayoutChangeListener { _, l, _, r, _, ol, _, or, _ -> if (r - l != or - ol) applyZoom() }
+        addOnLayoutChangeListener { _, l, _, r, _, ol, _, or, _ -> if (r - l != or - ol) applyZoom(this) }
     }
 
     /** Address loaded last; null until the first load. */
@@ -147,12 +144,13 @@ class MainActivity : Activity(), DisplayControl {
         }
         scheduleAutoReload()
         DisplayOptions.applyRotation(this, settings)
-        applyZoom()
+        applyZoom(webView)
+        screensaver?.let { applyZoom(it) }
     }
 
-    private fun applyZoom() {
-        val width = webView.width / resources.displayMetrics.density
-        if (width > 0) webView.evaluateJavascript(DisplayOptions.zoomScript(settings.zoomPercent, width), null)
+    private fun applyZoom(view: WebView) {
+        val width = view.width / resources.displayMetrics.density
+        if (width > 0) view.evaluateJavascript(DisplayOptions.zoomScript(settings.zoomPercent, width), null)
     }
 
     // ---- Standby (see Screen) ----
@@ -321,7 +319,9 @@ class MainActivity : Activity(), DisplayControl {
     }
 
     /** Accepts the certificates the user accepted ([Certs]), and refuses the others as Android does. */
-    private open class PageClient : WebViewClient() {
+    private open inner class PageClient : WebViewClient() {
+        override fun onPageFinished(view: WebView, url: String?) = applyZoom(view)
+
         @SuppressLint("WebViewClientOnReceivedSslError") // only one exact certificate per server
         override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
             if (Certs.isAccepted(error)) {
@@ -343,8 +343,8 @@ class MainActivity : Activity(), DisplayControl {
         }
 
         override fun onPageFinished(view: WebView, url: String?) {
+            super.onPageFinished(view, url)
             SatelliteBus.displayState(url = if (loadError == null) url else null)
-            applyZoom()
             if (loadError == null) {
                 retryDelayS = RETRY_MIN_S
                 offline.visibility = View.GONE

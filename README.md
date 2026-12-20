@@ -198,7 +198,7 @@ the app again to come back.
 - The access key of SlimDash is never sent to Home Assistant. If you type the address of a dashboard of the same
   SlimDash, the app adds the key by itself.
 - **New dashboards** appear in the list within 15 minutes, or after a restart of the app.
-- **Zoom** goes from 50 to 200 %, **rotation** can follow Android, follow the sensor, or be fixed, upside down included.
+- **Zoom** goes from 50 to 200 %, for the dashboard and the standby page. **Rotation** can follow Android, follow the sensor, or be fixed, upside down included.
 - **When SlimDash is unreachable**, the app shows a waiting page and tries again by itself, after 5 seconds at first,
   then up to every 60 seconds. It also tries at once when the network is back.
 - **Auto reload** reloads the page at a regular interval. It is off by default; it helps old devices that slow down
