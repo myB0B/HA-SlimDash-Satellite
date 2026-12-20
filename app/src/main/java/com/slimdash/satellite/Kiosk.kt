@@ -41,6 +41,7 @@ object Kiosk {
             if (enabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
             PackageManager.DONT_KILL_APP,
         )
+        SatelliteBus.menuRefresh?.invoke()
     }
 
     /** Opens the screen where the default home app is chosen (Android 5+), from the display activity. */

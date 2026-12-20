@@ -581,8 +581,8 @@ class MainActivity : Activity(), DisplayControl {
             return
         }
         val field = EditText(this).apply {
-            inputType = Ui.PIN_INPUT
             setSingleLine(true)
+            inputType = Ui.PIN_INPUT // after setSingleLine, which would show the digits
         }
         val pad = Ui.dp(this, 20)
         val box = FrameLayout(this).apply { setPadding(pad, pad / 2, pad, 0); addView(field) }
@@ -604,6 +604,8 @@ class MainActivity : Activity(), DisplayControl {
                 }
             }
             .setNegativeButton(android.R.string.cancel, null)
+            .create()
+            .also(Ui::atTop)
             .show()
     }
 

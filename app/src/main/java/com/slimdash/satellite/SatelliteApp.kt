@@ -48,6 +48,9 @@ object SatelliteBus {
     /** Set by the service: the Bluetooth proxy setting or its permissions changed on the device. */
     @Volatile var bluetoothChangedLocally: (() -> Unit)? = null
 
+    /** Set by the local menu while it is shown: something it displays, kept outside the settings, changed. */
+    @Volatile var menuRefresh: (() -> Unit)? = null
+
     /** People watching the webcam now, for the light on the screen. */
     @Volatile var webcamViewers = 0
 

@@ -8,6 +8,10 @@ import java.security.SecureRandom
 class Settings(context: Context) {
     private val prefs = context.getSharedPreferences("satellite", Context.MODE_PRIVATE)
 
+    /** Called on the main thread after each change, wherever it comes from. Android keeps no strong reference to [l]. */
+    fun listen(l: android.content.SharedPreferences.OnSharedPreferenceChangeListener) = prefs.registerOnSharedPreferenceChangeListener(l)
+    fun unlisten(l: android.content.SharedPreferences.OnSharedPreferenceChangeListener) = prefs.unregisterOnSharedPreferenceChangeListener(l)
+
     var dashboardUrl: String
         get() = prefs.getString("dashboard_url", "") ?: ""
         set(v) { prefs.edit().putString("dashboard_url", v.trim()).apply() }

@@ -132,9 +132,9 @@ by itself.**
 
 - **In Home Assistant**, *App · Update* shows the installed version, the new one and what it brings. Its **Install** button
   only downloads the update to the device, which then shows a message.
-- **On the device**, the local menu has a button that looks for a new version, then downloads it, then installs it.
+- **On the device**, the *App updates* section of the local menu has a button that looks for a new version, then downloads it, then installs it.
 
-The installation is always done by hand, on the device: press *Install version…* in the local menu, and confirm. The
+The installation is always done by hand, on the device: press *Install version…* in the *App updates* section of the local menu, and confirm. The
 first time, Android asks you to allow SlimDash Satellite to install apps. Settings and key are kept.
 
 To stop the daily search, turn off *App · Check for updates*. You can still look for a version from the local menu, or
@@ -144,7 +144,7 @@ This works on Android 4.4 too, although the system can no longer connect to GitH
 
 ### Test versions
 
-*App · Versions offered* (also in the local menu) chooses what the app looks for:
+*App · Versions offered* (*Type of versions* in the local menu) chooses what the app looks for:
 
 - **Stable** (default): the versions published from the `main` branch;
 - **Dev**: also the test versions published from the `dev` branch, such as `0.6.1-dev1`. They are newer and less tested.
@@ -181,14 +181,23 @@ stays locked for one minute.
 Almost everything can be set from Home Assistant too. The menu is for what must be done on the device, and for when the
 network is down.
 
+The first page shows the address and the version of the device, *Reload the dashboard* and *Standby now*. The settings are in
+sections; one that your device cannot use is not shown. Numbers are set
+with a slider, or typed in the field beside it. Changes made from Home Assistant appear at once.
+
 | Section | Contents |
 |---|---|
-| General | Reload the page · SlimDash address and dashboard · Name, ESPHome key and PIN · Language · Certificate of the server (HTTPS only) |
-| Kiosk | Block swipes · Home screen app · Screen rotation · Zoom |
-| Screen and standby | Standby now · Standby mode · Allow turning the screen off · Screensaver page · Standby after · Brightness · Dim brightness · Night · Wake sources · Sound sensor · Camera and video address · Bluetooth proxy |
-| System | Autostart (Xiaomi only) · New version of the app · Daily search for new versions · Android settings · Restart the app · Leave the kiosk |
+| Dashboard shown | Choose the SlimDash server and the dashboard · Page zoom · Certificate of the server (HTTPS only) |
+| Display and brightness | Screen rotation · Brightness · Brightness at night and on the screensaver · Night hours |
+| Standby | What standby shows · Allow turning the screen off · Delay before standby · Screensaver dashboard |
+| Automatic wake-up | Someone comes close · The device moves · The room lights up · Noise · The camera sees movement, with their thresholds |
+| Camera and video | Enable the camera · Camera used (front or back) · Address, sound, resolution and FPS of the video |
+| Microphone and Bluetooth | Measure the noise level · Relay Bluetooth to Home Assistant |
+| Kiosk mode | Block the Android bars · Set the app as the Android home screen · Start the app at boot (Xiaomi only) · Leave kiosk mode |
+| Device and connection to Home Assistant | Device name, ESPHome key and PIN · App language · Open the Android settings · Restart the app |
+| App updates | New version of the app · Check for updates every day · Type of versions (Stable or Dev) |
 
-**Leave the kiosk** allows swipes again and gives Android its own home screen back. Home Assistant stays connected. Open
+**Leave kiosk mode** allows swipes again and gives Android its own home screen back. Home Assistant stays connected. Open
 the app again to come back.
 
 ## Dashboard
@@ -416,7 +425,7 @@ ESPHome tools, not in Home Assistant. Entities marked * exist only if the device
 | Screen · On | Écran · Allumé | binary sensor | `screen` | |
 | Screen · Capture | Écran · Capture | camera | `screen_capture` | picture of the page |
 | Screen · Rotation | Écran · Rotation | select | `rotation` | Follow Android, Auto-rotate, Portrait, Landscape, Portrait (upside down), Landscape (upside down) |
-| Screen · Zoom | Écran · Zoom | number | `zoom` | 50 to 200 %, by 5 |
+| Screen · Zoom | Écran · Zoom | number | `zoom` | 50 to 200 % |
 | Dashboard | Dashboard | select | `dashboard` | dashboards of SlimDash |
 | Dashboard · Address | Dashboard · Adresse | text | `url` | any `http://` or `https://` address |
 | Dashboard · Current address | Dashboard · Adresse affichée | sensor | `current_url` | |
@@ -556,7 +565,7 @@ swiped away, set the screen lock to *None*.
 | Problem | Try this |
 |---|---|
 | The device is not discovered | Check that both are on the same network, and that the router does not isolate Wi-Fi devices or block multicast. Otherwise add ESPHome by hand with the IP address and port 6053. |
-| Home Assistant refuses the key | Open *Name, ESPHome key and PIN* in the local menu and enter the key shown there. A new installation makes a new key. |
+| Home Assistant refuses the key | Open *Device name, ESPHome key and PIN* in the local menu and enter the key shown there. A new installation makes a new key. |
 | "SlimDash is unreachable" | Check that SlimDash is started, and open the same address in a browser of the same network. |
 | "Access denied by SlimDash (HTTP 403)" | Check `access_key` and `allowed_networks` in the options of SlimDash. |
 | The list of dashboards is empty | Type the name of the dashboard. It is the end of its address. |

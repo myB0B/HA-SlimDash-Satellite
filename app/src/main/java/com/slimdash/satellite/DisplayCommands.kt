@@ -71,10 +71,10 @@ class DisplayCommands(private val settings: Settings, private val log: (LogLevel
 
     private val zoom = NumberEntity(
         entityMeta("zoom", R.string.ha_zoom, icon = "mdi:magnify-plus-outline", category = EntityCategory.CONFIG),
-        min = DisplayOptions.ZOOM_MIN.toFloat(), max = DisplayOptions.ZOOM_MAX.toFloat(), step = 5f, unit = "%",
+        min = DisplayOptions.ZOOM_MIN.toFloat(), max = DisplayOptions.ZOOM_MAX.toFloat(), step = 1f, unit = "%",
         mode = NumberMode.SLIDER,
     ) { percent ->
-        settings.zoomPercent = Math.round(percent / 5f) * 5
+        settings.zoomPercent = Math.round(percent)
         publishStates()
         SatelliteBus.onMain { SatelliteBus.display?.settingsChanged() }
     }

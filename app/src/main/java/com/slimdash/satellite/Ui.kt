@@ -50,8 +50,8 @@ object Ui {
         EditText(context).apply {
             this.hint = hint
             setText(value)
-            inputType = type
             setSingleLine(true)
+            inputType = type // after setSingleLine, which would show the digits of a PIN
         }
 
     fun button(context: Context, text: CharSequence, onClick: () -> Unit) = Button(context).apply {
@@ -65,6 +65,11 @@ object Ui {
             topMargin = dp(context, topDp)
         })
         return v
+    }
+
+    /** Puts a dialog with a number to type at the top: some tablets have a floating keypad that would hide the field. */
+    fun atTop(dialog: android.app.Dialog) {
+        dialog.window?.setGravity(Gravity.TOP)
     }
 
     /** QR code of a text, black on white with its quiet zone. */

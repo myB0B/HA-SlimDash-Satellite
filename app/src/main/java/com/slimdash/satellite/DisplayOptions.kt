@@ -18,8 +18,7 @@ object DisplayOptions {
             ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE),
     )
 
-    /** Choices offered in the local menu; Home Assistant accepts any value in 5 % steps. */
-    val ZOOMS = listOf(50, 75, 90, 100, 110, 125, 150, 175, 200)
+    /** Limits of the zoom, in percent. */
     const val ZOOM_MIN = 50
     const val ZOOM_MAX = 200
 
