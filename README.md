@@ -13,7 +13,7 @@ app (add-on) that publishes light versions of your dashboards for old devices. I
 
 It runs on **Android 4.4 and later**, so devices the official Companion app no longer supports get a second life.
 
-> **Beta.** Version 0.6.1. Tested on a Samsung Galaxy Tab 3 7.0 (Android 4.4.2) and a Xiaomi Redmi 9A
+> **Beta.** Version 0.6.2. Tested on a Samsung Galaxy Tab 3 7.0 (Android 4.4.2) and a Xiaomi Redmi 9A
 > (Android 11, MIUI). Other devices should work, but have not been tried.
 
 ## Contents
