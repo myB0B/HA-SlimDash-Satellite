@@ -216,6 +216,21 @@ object Screen {
         if (::settings.isInitialized && settings.wakeOnMotion) main.post { wakeBySensor("vibration") }
     }
 
+    /** True while the motion sensor of the camera is on. */
+    @Volatile private var cameraMotion = false
+
+    /**
+     * Follows the motion sensor of the camera, which stays on for a while after the last motion. When the camera wakes
+     * the screen, the time before standby only starts once the sensor is off: no standby while it is on (see [tick]).
+     */
+    fun onCameraMotion(on: Boolean) {
+        val ended = cameraMotion && !on
+        cameraMotion = on
+        if (!::settings.isInitialized || !settings.wakeOnCameraMotion) return
+        if (on) main.post { wakeBySensor("camera motion") }
+        else if (ended) main.post { lastActivity = SystemClock.elapsedRealtime() }
+    }
+
     fun onLight(lux: Float) {
         if (!::settings.isInitialized) return
         val below = lux < settings.wakeLightLux
@@ -337,6 +352,7 @@ object Screen {
                 if (n) sleep("night range") else wake("end of night range")
             } else if (!asleep && SatelliteBus.shown) {
                 val seconds = settings.standbyTimeoutSec.takeIf { it > 0 } ?: if (n) 60 else 0
+                if (cameraMotion && settings.wakeOnCameraMotion) lastActivity = SystemClock.elapsedRealtime()
                 if (seconds > 0 && SystemClock.elapsedRealtime() - lastActivity >= seconds * 1000L) sleep("inactivity")
             }
             main.postDelayed(this, TICK_MS)

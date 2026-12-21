@@ -94,7 +94,8 @@
     <string name="menu_exit_confirm">Quitter</string>
     <string name="saved">Enregistré</string>
     <string name="menu_rotation">Rotation de l\'écran</string>
-    <string name="menu_zoom">Zoom des pages</string>
+    <string name="menu_zoom">Zoom du dashboard</string>
+    <string name="menu_standby_zoom">Zoom de l\'écran de veille</string>
     <string name="rotation_system">Comme Android</string>
     <string name="rotation_auto">Rotation automatique</string>
     <string name="rotation_portrait">Portrait</string>
@@ -177,6 +178,7 @@
     <string name="ha_standby_dashboard">Veille · Dashboard</string>
     <string name="ha_screensaver_url">Veille · Adresse</string>
     <string name="ha_standby_timeout">Veille · Délai</string>
+    <string name="ha_standby_zoom">Veille · Zoom</string>
     <string name="ha_dim_brightness">Veille · Luminosité réduite</string>
     <string name="ha_night_mode">Nuit · Activée</string>
     <string name="ha_night_start">Nuit · Début</string>

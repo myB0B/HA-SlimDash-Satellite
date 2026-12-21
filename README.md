@@ -191,9 +191,9 @@ with a slider, or typed in the field beside it. Changes made from Home Assistant
 
 | Section | Contents |
 |---|---|
-| Dashboard shown | Choose the SlimDash server and the dashboard · Page zoom · Certificate of the server (HTTPS only) |
+| Dashboard shown | Choose the SlimDash server and the dashboard · Dashboard zoom · Certificate of the server (HTTPS only) |
 | Display and brightness | Screen rotation · Brightness · Brightness at night and on the screensaver · Night hours |
-| Standby | What standby shows · Allow turning the screen off · Delay before standby · Screensaver dashboard |
+| Standby | What standby shows · Allow turning the screen off · Delay before standby · Screensaver dashboard · Screensaver zoom |
 | Automatic wake-up | Someone comes close · The device moves · The room lights up · Noise · The camera sees movement, with their thresholds |
 | Camera and video | Enable the camera · Camera used (front or back) · Address, sound, resolution and FPS of the video |
 | Microphone and Bluetooth | Measure the noise level · Relay Bluetooth to Home Assistant |
@@ -211,7 +211,7 @@ the app again to come back.
 - The access key of SlimDash is never sent to Home Assistant. If you type the address of a dashboard of the same
   SlimDash, the app adds the key by itself.
 - **New dashboards** appear in the list within 15 minutes, or after a restart of the app.
-- **Zoom** goes from 50 to 200 %, for the dashboard and the standby page. **Rotation** can follow Android, follow the sensor, or be fixed, upside down included.
+- **Zoom** goes from 50 to 200 %, for the dashboard; the standby page follows it until you set its own zoom. **Rotation** can follow Android, follow the sensor, or be fixed, upside down included.
 - **When SlimDash is unreachable**, the app shows a waiting page and tries again by itself, after 5 seconds at first,
   then up to every 60 seconds. It also tries at once when the network is back.
 - **Auto reload** reloads the page at a regular interval. It is off by default; it helps old devices that slow down
@@ -263,12 +263,15 @@ its brightness is that of the screen.
 For the screensaver, choose a page in *Standby · Dashboard*. The list has every dashboard, then each of its other views
 as *dashboard · view*: a tablet can show a weather view in standby and come back to its usual page when touched. For any
 other page, type an address in *Standby · Address*. Both select the screensaver mode.
+*Standby · Zoom* sets the zoom of this page; until you change it, it follows *Screen · Zoom*.
 
 **Screen off** needs Android's *device admin* permission. The app uses it only to turn the screen off, and gives it back
 when you choose another mode. If you use that mode, set Android's screen lock to *None*. Without the permission, the
 screen is black instead.
 
-**Standby · Timeout** is the time without a touch before standby, in seconds: 5 to 14400 (4 hours), or 0 for never.
+**Standby · Timeout** is the time without a touch before standby, in seconds: 5 to 14400 (4 hours), or 0 for never. What
+wakes the screen starts this time again. With *Wake · Camera*, the screen stays on while *Camera · Motion* is on, and the
+time starts when it turns off.
 
 **The power button** works as usual: Home Assistant sees the screen go off. A screen turned off this way stays off when
 a sensor detects something. The button, Home Assistant, a message or the end of the night turn it on again.
@@ -446,6 +449,7 @@ ESPHome tools, not in Home Assistant. Entities marked * exist only if the device
 | Standby · Mode | Veille · Mode | select | `standby_mode` | Black screen, Screensaver, Screen off |
 | Standby · Dashboard | Veille · Dashboard | select | `standby_dashboard` | None, dashboards and their views |
 | Standby · Address | Veille · Adresse | text | `screensaver_url` | page of the screensaver |
+| Standby · Zoom | Veille · Zoom | number | `standby_zoom` | 50 to 200 %; follows *Screen · Zoom* until set |
 | Standby · Timeout | Veille · Délai | number | `standby_timeout` | seconds: 0 (never) or 5 to 14400 |
 | Standby · Dim brightness | Veille · Luminosité réduite | number | `dim_brightness` | 1 to 100 % |
 | Night · Enabled | Nuit · Activée | switch | `night_mode` | |

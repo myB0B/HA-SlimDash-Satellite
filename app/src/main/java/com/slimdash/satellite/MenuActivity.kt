@@ -188,7 +188,9 @@ class MenuActivity : Activity() {
 
     private fun dashboard(col: LinearLayout) = page(col) {
         col.item(getString(R.string.menu_dashboard)) { startActivity(SetupActivity.intent(this)) }
-        col.item(getString(R.string.menu_zoom) + " · ${settings.zoomPercent} %") { chooseZoom() }
+        col.item(getString(R.string.menu_zoom) + " · ${settings.zoomPercent} %") {
+            chooseZoom(R.string.menu_zoom, settings.zoomPercent) { settings.zoomPercent = it }
+        }
         // Servers reached over https: the dashboard's, and the standby page's if it is another one.
         for (address in listOf(settings.dashboardUrl, settings.screensaverUrl).distinctBy { Certs.server(it) }) {
             val server = Certs.server(address) ?: continue
@@ -222,6 +224,9 @@ class MenuActivity : Activity() {
         }
         col.item(getString(R.string.menu_screensaver_url) + " · " +
             (Screen.standbyDashboardTitle() ?: SlimDashProbe.hideKey(settings.screensaverUrl).ifEmpty { "—" })) { chooseStandbyPage() }
+        col.item(getString(R.string.menu_standby_zoom) + " · ${settings.standbyZoomPercent} %") {
+            chooseZoom(R.string.menu_standby_zoom, settings.standbyZoomPercent) { settings.standbyZoomPercent = it }
+        }
     }
 
     private fun wake(col: LinearLayout) = page(col) {
@@ -488,9 +493,10 @@ class MenuActivity : Activity() {
             .show()
     }
 
-    private fun chooseZoom() = enterValue(R.string.menu_zoom, (DisplayOptions.ZOOM_MIN..DisplayOptions.ZOOM_MAX step 5).toList(),
-        DisplayOptions.ZOOM_MIN..DisplayOptions.ZOOM_MAX, settings.zoomPercent, "%") {
-        settings.zoomPercent = it
+    private fun chooseZoom(title: Int, current: Int, set: (Int) -> Unit) = enterValue(title,
+        (DisplayOptions.ZOOM_MIN..DisplayOptions.ZOOM_MAX step 5).toList(),
+        DisplayOptions.ZOOM_MIN..DisplayOptions.ZOOM_MAX, current, "%") {
+        set(it)
         displayChanged()
     }
 

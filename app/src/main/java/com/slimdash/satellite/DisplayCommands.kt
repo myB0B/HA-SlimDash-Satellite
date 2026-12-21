@@ -79,9 +79,19 @@ class DisplayCommands(private val settings: Settings, private val log: (LogLevel
         SatelliteBus.onMain { SatelliteBus.display?.settingsChanged() }
     }
 
+    private val standbyZoom = NumberEntity(
+        entityMeta("standby_zoom", R.string.ha_standby_zoom, icon = "mdi:magnify-plus-outline", category = EntityCategory.CONFIG),
+        min = DisplayOptions.ZOOM_MIN.toFloat(), max = DisplayOptions.ZOOM_MAX.toFloat(), step = 1f, unit = "%",
+        mode = NumberMode.SLIDER,
+    ) { percent ->
+        settings.standbyZoomPercent = Math.round(percent)
+        publishStates()
+        SatelliteBus.onMain { SatelliteBus.display?.settingsChanged() }
+    }
+
     fun addTo(server: EspHomeServer) {
         this.server = server
-        listOf(dashboard, url, autoReload, clearCache, rotation, zoom).forEach { server.addEntity(it) }
+        listOf(dashboard, url, autoReload, clearCache, rotation, zoom, standbyZoom).forEach { server.addEntity(it) }
     }
 
     /**
@@ -170,6 +180,7 @@ class DisplayCommands(private val settings: Settings, private val log: (LogLevel
         autoReload.publish(settings.autoReloadSec.toFloat())
         rotation.publish(DisplayOptions.rotation(settings).haLabel)
         zoom.publish(settings.zoomPercent.toFloat())
+        standbyZoom.publish(settings.standbyZoomPercent.toFloat())
     }
 
     private fun apply(address: String) {

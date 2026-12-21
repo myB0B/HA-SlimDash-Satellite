@@ -13,7 +13,6 @@ import android.media.CamcorderProfile
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
-import android.os.Looper
 import android.os.SystemClock
 import android.view.OrientationEventListener
 import android.view.Surface
@@ -43,7 +42,6 @@ class CameraSensor(
     private val sound: SoundSensor,
     private val log: (LogLevel, String) -> Unit,
 ) {
-    private val main = Handler(Looper.getMainLooper())
     private val thread = HandlerThread("camera").apply { start() }
     private val handler = Handler(thread.looper)
 
@@ -329,7 +327,9 @@ class CameraSensor(
         texture = null
         synchronized(frameLock) { lastFrame = null }
         previous = null
+        // Nothing will end a motion in progress once the camera is closed (or opened again with another setting).
         handler.removeCallbacks(motionOff)
+        motionOff.run()
     }
 
     /** The chosen one while someone watches the video: motion detection and still images do with the default one. */
@@ -446,11 +446,14 @@ class CameraSensor(
             motion.publish(true)
             handler.removeCallbacks(motionOff)
             handler.postDelayed(motionOff, HOLD_MS)
-            if (settings.wakeOnCameraMotion) main.post { Screen.wakeBySensor("camera motion") }
+            Screen.onCameraMotion(true)
         }
     }
 
-    private val motionOff = Runnable { motion.publish(false) }
+    private val motionOff = Runnable {
+        motion.publish(false)
+        Screen.onCameraMotion(false)
+    }
 
     // ---- Still image (any thread) ----
 

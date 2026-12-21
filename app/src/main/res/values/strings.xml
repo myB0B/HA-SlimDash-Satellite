@@ -95,7 +95,8 @@
     <string name="menu_exit_confirm">Leave</string>
     <string name="saved">Saved</string>
     <string name="menu_rotation">Screen rotation</string>
-    <string name="menu_zoom">Page zoom</string>
+    <string name="menu_zoom">Dashboard zoom</string>
+    <string name="menu_standby_zoom">Screensaver zoom</string>
     <string name="rotation_system">Follow Android</string>
     <string name="rotation_auto">Auto-rotate</string>
     <string name="rotation_portrait">Portrait</string>
@@ -178,6 +179,7 @@
     <string name="ha_standby_dashboard">Standby · Dashboard</string>
     <string name="ha_screensaver_url">Standby · Address</string>
     <string name="ha_standby_timeout">Standby · Timeout</string>
+    <string name="ha_standby_zoom">Standby · Zoom</string>
     <string name="ha_dim_brightness">Standby · Dim brightness</string>
     <string name="ha_night_mode">Night · Enabled</string>
     <string name="ha_night_start">Night · Start</string>

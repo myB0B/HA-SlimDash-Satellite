@@ -43,6 +43,11 @@ class Settings(context: Context) {
         get() = prefs.getInt("zoom_percent", 100)
         set(v) { prefs.edit().putInt("zoom_percent", v.coerceIn(DisplayOptions.ZOOM_MIN, DisplayOptions.ZOOM_MAX)).apply() }
 
+    /** Zoom of the screensaver page; the one of the dashboard until it is set. */
+    var standbyZoomPercent: Int
+        get() = prefs.getInt("standby_zoom_percent", zoomPercent)
+        set(v) { prefs.edit().putInt("standby_zoom_percent", v.coerceIn(DisplayOptions.ZOOM_MIN, DisplayOptions.ZOOM_MAX)).apply() }
+
     /** What standby does: a key of [Screen.MODES] (black screen, screensaver, screen off). */
     var standbyMode: String
         get() = prefs.getString("standby_mode", Screen.MODE_BLACK) ?: Screen.MODE_BLACK

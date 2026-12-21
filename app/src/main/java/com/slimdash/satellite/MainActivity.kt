@@ -150,7 +150,8 @@ class MainActivity : Activity(), DisplayControl {
 
     private fun applyZoom(view: WebView) {
         val width = view.width / resources.displayMetrics.density
-        if (width > 0) view.evaluateJavascript(DisplayOptions.zoomScript(settings.zoomPercent, width), null)
+        val percent = if (view === screensaver) settings.standbyZoomPercent else settings.zoomPercent
+        if (width > 0) view.evaluateJavascript(DisplayOptions.zoomScript(percent, width), null)
     }
 
     // ---- Standby (see Screen) ----
