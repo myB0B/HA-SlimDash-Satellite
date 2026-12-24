@@ -146,12 +146,14 @@ install an APK yourself over the installed app.
 
 This works on Android 4.4 too, although the system can no longer connect to GitHub: the app brings what is missing.
 
+The [changelog](CHANGELOG.md) tells what changes in each version.
+
 ### Test versions
 
 *App · Versions offered* (*Type of versions* in the local menu) chooses what the app looks for:
 
 - **Stable** (default): the versions published from the `main` branch;
-- **Dev**: also the test versions published from the `dev` branch, such as `0.6.1-dev1`. They are newer and less tested.
+- **Dev**: also the test versions published from the `dev` branch, such as `0.6.3-dev1`. They are newer and less tested.
 
 Android does not go back to an older version. When you return to *Stable*, the device keeps its test version until a newer
 stable one is published.
@@ -186,7 +188,7 @@ Almost everything can be set from Home Assistant too. The menu is for what must 
 network is down.
 
 The first page shows the address and the version of the device, *Reload the dashboard* and *Standby now*. The settings are in
-sections; one that your device cannot use is not shown. Numbers are set
+sections; one that your device cannot use is not shown, nor is the wake-up by a sensor that never gave a value. Numbers are set
 with a slider, or typed in the field beside it. Changes made from Home Assistant appear at once.
 
 | Section | Contents |
@@ -250,7 +252,9 @@ Owner mode) is not supported.
 ## Screen, standby and night
 
 The device appears as a **light** named *Screen*: turning it on shows the dashboard, turning it off starts standby, and
-its brightness is that of the screen.
+its brightness is that of the screen. Two more entities do the same: *Screen · Brightness* sets the brightness by day (0
+follows Android), and the *Standby · Start now* button starts standby. If the camera wakes the screen, a movement in front
+of it soon ends this standby.
 
 ### Standby modes
 
@@ -422,7 +426,12 @@ automations, then create an automation from it in **Settings > Automations & sce
 ## Entity reference
 
 Names are given in English and French. The *ID* is fixed in the app and never changes with the language; it appears in
-ESPHome tools, not in Home Assistant. Entities marked * exist only if the device has the hardware.
+ESPHome tools, not in Home Assistant.
+
+Entities marked * exist only if the device has the hardware. Android sometimes declares a sensor or a battery that is not
+there (wall panels, TV boxes…), so the sensors and the battery appear in Home Assistant with their **first value**, and
+stay from then on. In the same way, *Sound · Level* appears once the microphone has been enabled, and *Bluetooth · Devices
+heard* once the proxy has listened. Home Assistant removes the entities that the app no longer lists.
 
 ### Screen and dashboard
 
@@ -432,6 +441,7 @@ ESPHome tools, not in Home Assistant. Entities marked * exist only if the device
 | Screen · On | Écran · Allumé | binary sensor | `screen` | |
 | Screen · Capture | Écran · Capture | camera | `screen_capture` | picture of the page |
 | Screen · Rotation | Écran · Rotation | select | `rotation` | Follow Android, Auto-rotate, Portrait, Landscape, Portrait (upside down), Landscape (upside down) |
+| Screen · Brightness | Écran · Luminosité | number | `brightness` | 0 (as Android) to 100 %, by day |
 | Screen · Zoom | Écran · Zoom | number | `zoom` | 50 to 200 % |
 | Dashboard | Dashboard | select | `dashboard` | dashboards of SlimDash |
 | Dashboard · Address | Dashboard · Adresse | text | `url` | any `http://` or `https://` address |
@@ -446,6 +456,7 @@ ESPHome tools, not in Home Assistant. Entities marked * exist only if the device
 
 | English | French | Type | ID | Notes |
 |---|---|---|---|---|
+| Standby · Start now | Veille · Mettre en veille | button | `standby_now` | same as turning *Screen* off |
 | Standby · Mode | Veille · Mode | select | `standby_mode` | Black screen, Screensaver, Screen off |
 | Standby · Dashboard | Veille · Dashboard | select | `standby_dashboard` | None, dashboards and their views |
 | Standby · Address | Veille · Adresse | text | `screensaver_url` | page of the screensaver |
@@ -491,18 +502,18 @@ ESPHome tools, not in Home Assistant. Entities marked * exist only if the device
 | Sensor · Pressure * | Capteur · Pression | sensor | `pressure` | hPa |
 | Sensor · Temperature * | Capteur · Température | sensor | `temperature` | °C, air |
 | Sensor · Humidity * | Capteur · Humidité | sensor | `humidity` | % |
-| Battery | Batterie | sensor | `battery` | % |
-| Battery · Charging | Batterie · En charge | binary sensor | `charging` | |
+| Battery * | Batterie | sensor | `battery` | % |
+| Battery · Charging * | Batterie · En charge | binary sensor | `charging` | |
 | Battery · Power source | Batterie · Alimentation | sensor | `power_source` | AC, USB, Wireless, Battery, Other |
-| Battery · Temperature | Batterie · Température | sensor | `battery_temperature` | °C |
-| Battery · Voltage | Batterie · Tension | sensor | `battery_voltage` | V |
-| Battery · Health | Batterie · Santé | sensor | `battery_health` | Good, Overheat, Dead, Over voltage, Failure, Cold, Unknown |
+| Battery · Temperature * | Batterie · Température | sensor | `battery_temperature` | °C |
+| Battery · Voltage * | Batterie · Tension | sensor | `battery_voltage` | V |
+| Battery · Health * | Batterie · Santé | sensor | `battery_health` | Good, Overheat, Dead, Over voltage, Failure, Cold |
 
 ### Device and app
 
 | English | French | Type | ID | Notes |
 |---|---|---|---|---|
-| Device · Wi-Fi signal | Appareil · Signal Wi-Fi | sensor | `wifi_signal` | dBm |
+| Device · Wi-Fi signal * | Appareil · Signal Wi-Fi | sensor | `wifi_signal` | dBm |
 | Device · IP address | Appareil · Adresse IP | sensor | `ip_address` | |
 | Device · Uptime | Appareil · Durée de fonctionnement | sensor | `uptime` | s |
 | Device · CPU load * | Appareil · Charge CPU | sensor | `cpu_load` | %, when Android lets apps read it |
@@ -587,6 +598,9 @@ swiped away, set the screen lock to *None*.
 | The video does not open | Use VLC, not a browser. Check that the camera is on, and that no more than 3 viewers are connected. |
 | "This did not work" when looking for an update | The device needs access to the Internet, and the right date and time. |
 | The voice has the wrong accent | Set `language` in `tts.speak`. |
+| A sensor or the battery is missing in Home Assistant | It appears with its first value. If it never does, Android gives the app no value for it. |
+| The battery shows although the device has none | Its Android makes up a complete battery, which the app cannot tell from a real one: disable the entities in Home Assistant. |
+| A button is "unknown" | Home Assistant shows this until the button is pressed for the first time. |
 | Few or no Bluetooth devices | Turn on the location of the device, and allow it for the app. |
 | You forgot the PIN | Uninstall the app and install it again: its settings are erased. |
 
@@ -617,6 +631,7 @@ the log first.
 |---|---|
 | `app/` | The Android app (Kotlin, no AndroidX interface library) |
 | `esphome-api/` | The ESPHome native API server: protocol, encryption, entities. Plain Kotlin, usable without Android |
+| `CHANGELOG.md` | What changes in each version |
 | `blueprints/` | The Home Assistant blueprint for battery charge |
 | `tools/test_client.py` | A test client that connects as Home Assistant does |
 | `tools/make_icons.py` | Makes the app's icons from `logo.jpg` |

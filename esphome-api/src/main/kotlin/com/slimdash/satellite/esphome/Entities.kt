@@ -124,7 +124,11 @@ abstract class StatefulEntity<T : Any>(meta: EntityMeta) : Entity(meta) {
         value = newValue
         statePublished = true
         pushState()
+        if (newValue != null) onFirstValue?.let { onFirstValue = null; it() }
     }
+
+    /** See [EspHomeServer.addEntityOnceKnown]. */
+    @Volatile internal var onFirstValue: (() -> Unit)? = null
 
     @Volatile private var statePublished = false
 }

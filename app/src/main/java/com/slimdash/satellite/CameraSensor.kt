@@ -303,6 +303,7 @@ class CameraSensor(
             holding.enable()
             previous = null
             openedAt = SystemClock.elapsedRealtime()
+            if (motion.value == null) motion.publish(false) // not "unknown" until something moves
             log(LogLevel.INFO, "Camera on (${if (isFront()) "front" else "back"}, ${width}x$height)")
         } catch (e: Exception) {
             log(LogLevel.WARN, "Camera unavailable ($e): new try in a minute")

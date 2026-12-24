@@ -115,7 +115,14 @@ class MenuActivity : Activity() {
 
     private val hasMicrophone get() = packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)
     private val hasCamera get() = android.hardware.Camera.getNumberOfCameras() > 0
-    private fun hasSensor(type: Int) = (getSystemService(SENSOR_SERVICE) as SensorManager).getDefaultSensor(type) != null
+
+    /** Declared by Android, and heard at least once: see [addOnceKnown]. */
+    private fun hasSensor(type: Int) = (getSystemService(SENSOR_SERVICE) as SensorManager).getDefaultSensor(type) != null &&
+        settings.isKnown(when (type) {
+            Sensor.TYPE_PROXIMITY -> "proximity"
+            Sensor.TYPE_ACCELEROMETER -> "moved"
+            else -> "illuminance"
+        })
 
     /** False for a section that would be empty on this device. */
     private fun exists(s: Section) = when (s) {

@@ -61,7 +61,8 @@ class SoundSensor(private val context: Context, private val settings: Settings, 
 
     fun addTo(server: EspHomeServer) {
         if (!hasMicrophone) return
-        listOf(level, enabled, wake, threshold).forEach { server.addEntity(it) }
+        listOf(enabled, wake, threshold).forEach { server.addEntity(it) }
+        server.addOnceKnown(settings, level)
     }
 
     fun start() {

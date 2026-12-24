@@ -216,6 +216,10 @@ class Settings(context: Context) {
         get() = prefs.getString("api_key", null) ?: newKey().also { apiKey = it }
         set(v) { prefs.edit().putString("api_key", v.trim()).apply() }
 
+    /** True once the entity has had a value: the hardware is really there, see [addOnceKnown]. */
+    fun isKnown(objectId: String) = prefs.getBoolean("known_$objectId", false)
+    fun setKnown(objectId: String) = prefs.edit().putBoolean("known_$objectId", true).apply()
+
     fun apiKeyBytes(): ByteArray = Base64.decode(apiKey, Base64.DEFAULT)
 
     companion object {

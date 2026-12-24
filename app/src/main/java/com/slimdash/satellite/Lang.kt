@@ -2,8 +2,11 @@ package com.slimdash.satellite
 
 import android.content.Context
 import android.content.res.Configuration
+import com.slimdash.satellite.esphome.Entity
 import com.slimdash.satellite.esphome.EntityCategory
 import com.slimdash.satellite.esphome.EntityMeta
+import com.slimdash.satellite.esphome.EspHomeServer
+import com.slimdash.satellite.esphome.StatefulEntity
 import java.util.Locale
 
 /** Language of the app and of the entity names in Home Assistant: Android's, or the one chosen in the menu. */
@@ -43,3 +46,7 @@ fun entityMeta(
     // Read each time: the setup assistant may change the language after the entity is created.
     override val name: String get() = Lang.string(nameRes)
 }
+
+/** Adds [entity], with the [companions] that need the same hardware, from its first value on (remembered). */
+fun EspHomeServer.addOnceKnown(settings: Settings, entity: StatefulEntity<*>, companions: List<Entity> = emptyList()) =
+    addEntityOnceKnown(entity, companions, settings.isKnown(entity.objectId)) { settings.setKnown(entity.objectId) }

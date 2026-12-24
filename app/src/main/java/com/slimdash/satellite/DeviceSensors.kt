@@ -23,13 +23,17 @@ import com.slimdash.satellite.esphome.EntityCategory
 import com.slimdash.satellite.esphome.EspHomeServer
 import com.slimdash.satellite.esphome.SensorEntity
 import com.slimdash.satellite.esphome.StateClass
+import com.slimdash.satellite.esphome.StatefulEntity
 import com.slimdash.satellite.esphome.TextSensorEntity
+import java.net.Inet4Address
+import java.net.NetworkInterface
 import kotlin.math.abs
 import kotlin.math.sqrt
 
 /**
- * The read-only entities of the device: battery, display state, environment sensors (only those the device has)
- * and system figures. Values are sent only when they change, and noisy ones are rounded and throttled.
+ * The read-only entities of the device: battery, display state, environment sensors and system figures. Those of the
+ * hardware come with their first value, as Android may declare sensors, or a battery, that the device does not have.
+ * Values are sent only when they change, and noisy ones are rounded and throttled.
  */
 class DeviceSensors(private val context: Context) {
     private val diag = EntityCategory.DIAGNOSTIC
@@ -52,7 +56,7 @@ class DeviceSensors(private val context: Context) {
     private val shown = BinarySensorEntity(entityMeta("dashboard_shown", R.string.ha_dashboard_shown, icon = "mdi:application-outline"))
     private val url = TextSensorEntity(entityMeta("current_url", R.string.ha_current_url, icon = "mdi:web"))
 
-    // ---- Environment (created only when the device has the sensor) ----
+    // ---- Environment (created only when Android declares the sensor) ----
     private var illuminance: SensorEntity? = null
     private var proximity: BinarySensorEntity? = null
     private var moved: BinarySensorEntity? = null
@@ -75,9 +79,13 @@ class DeviceSensors(private val context: Context) {
     private val appVersion = TextSensorEntity(entityMeta("app_version", R.string.ha_app_version, icon = "mdi:package-variant", category = diag))
     private val androidVersion = TextSensorEntity(entityMeta("android_version", R.string.ha_android_version, icon = "mdi:android", category = diag))
 
-    fun addTo(server: EspHomeServer) {
-        listOf(battery, charging, powerSource, batteryTemp, batteryVoltage, batteryHealth, screen, shown, url)
-            .forEach { server.addEntity(it) }
+    /** Sensors declared, but never heard until now. */
+    private var expected = emptyList<StatefulEntity<*>>()
+
+    fun addTo(server: EspHomeServer, settings: Settings) {
+        listOf(powerSource, screen, shown, url).forEach { server.addEntity(it) }
+        server.addOnceKnown(settings, battery, listOf(charging))
+        listOf(batteryTemp, batteryVoltage, batteryHealth).forEach { server.addOnceKnown(settings, it) }
         if (sensor(Sensor.TYPE_LIGHT) != null) illuminance = SensorEntity(
             entityMeta("illuminance", R.string.ha_illuminance, deviceClass = "illuminance"), "lx")
         if (sensor(Sensor.TYPE_PROXIMITY) != null) proximity = BinarySensorEntity(
@@ -90,9 +98,15 @@ class DeviceSensors(private val context: Context) {
             entityMeta("temperature", R.string.ha_temperature, deviceClass = "temperature"), "°C", accuracyDecimals = 1)
         if (sensor(Sensor.TYPE_RELATIVE_HUMIDITY) != null) humidity = SensorEntity(
             entityMeta("humidity", R.string.ha_humidity, deviceClass = "humidity"), "%")
-        listOfNotNull(illuminance, proximity, moved, pressure, ambientTemp, humidity).forEach { server.addEntity(it) }
+        illuminance?.let { server.addOnceKnown(settings, it, Screen.wakeEntities(Sensor.TYPE_LIGHT)) }
+        proximity?.let { server.addOnceKnown(settings, it, Screen.wakeEntities(Sensor.TYPE_PROXIMITY)) }
+        moved?.let { server.addOnceKnown(settings, it, Screen.wakeEntities(Sensor.TYPE_ACCELEROMETER)) }
+        listOfNotNull(pressure, ambientTemp, humidity).forEach { server.addOnceKnown(settings, it) }
+        expected = listOfNotNull(illuminance, proximity, moved, pressure, ambientTemp, humidity)
+            .filterNot { settings.isKnown(it.objectId) }
         if (cpu.available) server.addEntity(cpuLoad)
-        listOf(wifiSignal, ip, uptime, ramFree, storageFree, appVersion, androidVersion).forEach { server.addEntity(it) }
+        server.addOnceKnown(settings, wifiSignal) // none on a device connected by cable
+        listOf(ip, uptime, ramFree, storageFree, appVersion, androidVersion).forEach { server.addEntity(it) }
     }
 
     fun start() {
@@ -115,6 +129,12 @@ class DeviceSensors(private val context: Context) {
         handler.post(systemPoll)
     }
 
+    /** Before the server starts: gives new sensors the time to speak, for Home Assistant to get them all at once. */
+    fun awaitFirstValues() {
+        val until = SystemClock.elapsedRealtime() + FIRST_VALUES_MS
+        while (expected.any { it.value == null } && SystemClock.elapsedRealtime() < until) Thread.sleep(100)
+    }
+
     fun stop() {
         SatelliteBus.onDisplayState = null
         try { context.unregisterReceiver(batteryReceiver) } catch (_: Exception) {}
@@ -135,10 +155,6 @@ class DeviceSensors(private val context: Context) {
 
     private val batteryReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
-            val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-            val scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
-            battery.publish(if (level >= 0 && scale > 0) Math.round(level * 100f / scale).toFloat() else null)
-            charging.publish(i.getIntExtra(BatteryManager.EXTRA_STATUS, -1) == BatteryManager.BATTERY_STATUS_CHARGING)
             powerSource.publish(when (i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)) {
                 BatteryManager.BATTERY_PLUGGED_AC -> "AC"
                 BatteryManager.BATTERY_PLUGGED_USB -> "USB"
@@ -146,6 +162,11 @@ class DeviceSensors(private val context: Context) {
                 0 -> "Battery"
                 else -> "Other"
             })
+            if (!hasBattery(i)) return
+            val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+            val scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+            battery.publish(if (level >= 0 && scale > 0) Math.round(level * 100f / scale).toFloat() else null)
+            charging.publish(i.getIntExtra(BatteryManager.EXTRA_STATUS, -1) == BatteryManager.BATTERY_STATUS_CHARGING)
             val t = i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
             batteryTemp.publish(if (t != Int.MIN_VALUE) t / 10f else null)
             val mv = i.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1)
@@ -158,9 +179,20 @@ class DeviceSensors(private val context: Context) {
                 BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE -> "Over voltage"
                 BatteryManager.BATTERY_HEALTH_UNSPECIFIED_FAILURE -> "Failure"
                 BatteryManager.BATTERY_HEALTH_COLD -> "Cold"
-                else -> "Unknown"
+                else -> null
             })
         }
+    }
+
+    /**
+     * Wall panels and TV boxes have no battery. Android says so, or makes one up: a level, but no technology
+     * ("Li-ion") nor health.
+     */
+    private fun hasBattery(i: Intent): Boolean {
+        if (!i.getBooleanExtra(BatteryManager.EXTRA_PRESENT, true)) return false
+        val health = i.getIntExtra(BatteryManager.EXTRA_HEALTH, 0)
+        return !i.getStringExtra(BatteryManager.EXTRA_TECHNOLOGY).isNullOrBlank() ||
+            health > BatteryManager.BATTERY_HEALTH_UNKNOWN
     }
 
     // ---- Display ----
@@ -254,7 +286,7 @@ class DeviceSensors(private val context: Context) {
         val info = wifi.connectionInfo
         val addr = info?.ipAddress ?: 0
         wifiSignal.publish(if (addr != 0) info!!.rssi.toFloat() else null)
-        ip.publish(if (addr != 0) "${addr and 0xFF}.${addr shr 8 and 0xFF}.${addr shr 16 and 0xFF}.${addr shr 24 and 0xFF}" else null)
+        ip.publish(if (addr != 0) "${addr and 0xFF}.${addr shr 8 and 0xFF}.${addr shr 16 and 0xFF}.${addr shr 24 and 0xFF}" else cableAddress())
         cpu.percent()?.let { cpuLoad.publish(Math.round(it).toFloat()) }
         uptime.publish((SystemClock.elapsedRealtime() / 1000).toFloat())
         val mem = ActivityManager.MemoryInfo()
@@ -264,7 +296,14 @@ class DeviceSensors(private val context: Context) {
         storageFree.publish(Math.round(fs.availableBytes / 1e8).toFloat() / 10f)
     }
 
+    /** IPv4 address of a device connected by cable. */
+    private fun cableAddress(): String? = NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
+        .filter { it.name.startsWith("eth") && it.isUp }
+        .flatMap { it.inetAddresses.toList() }
+        .firstOrNull { it is Inet4Address && !it.isLoopbackAddress }?.hostAddress
+
     companion object {
+        private const val FIRST_VALUES_MS = 3000L
         private const val MOVE_THRESHOLD = 1.2f // m/s², above the noise of a still device
         private const val SYSTEM_PERIOD_MS = 60_000L
     }

@@ -166,6 +166,7 @@
     <string name="ha_screen">Écran · Allumé</string>
     <string name="ha_screen_capture">Écran · Capture</string>
     <string name="ha_rotation">Écran · Rotation</string>
+    <string name="ha_brightness">Écran · Luminosité</string>
     <string name="ha_zoom">Écran · Zoom</string>
     <string name="ha_dashboard">Dashboard</string>
     <string name="ha_url">Dashboard · Adresse</string>
@@ -174,6 +175,7 @@
     <string name="ha_reload">Dashboard · Recharger</string>
     <string name="ha_auto_reload">Dashboard · Rechargement auto</string>
     <string name="ha_clear_cache">Dashboard · Vider le cache et recharger</string>
+    <string name="ha_standby_now">Veille · Mettre en veille</string>
     <string name="ha_standby_mode">Veille · Mode</string>
     <string name="ha_standby_dashboard">Veille · Dashboard</string>
     <string name="ha_screensaver_url">Veille · Adresse</string>

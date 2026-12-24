@@ -9,13 +9,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.hardware.Sensor
-import android.hardware.SensorManager
 import android.net.wifi.WifiManager
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import com.slimdash.satellite.esphome.ButtonEntity
+import com.slimdash.satellite.esphome.Entity
 import com.slimdash.satellite.esphome.EntityCategory
 import com.slimdash.satellite.esphome.EspHomeServer
 import com.slimdash.satellite.esphome.LightEntity
@@ -157,6 +158,17 @@ object Screen {
         min = 0f, max = Settings.MAX_STANDBY_S.toFloat(), step = 1f, unit = "s", mode = NumberMode.BOX,
     ) { v -> main.post { settings.standbyTimeoutSec = v.toInt(); changed() } }
 
+    /** The same as turning the light off, easier to find. */
+    private val standbyNow = ButtonEntity(entityMeta("standby_now", R.string.ha_standby_now, icon = "mdi:power-sleep")) {
+        main.post { sleep("Home Assistant") }
+    }
+
+    /** The one by day, which the light sets too; 0 follows Android. */
+    private val brightness = NumberEntity(
+        entityMeta("brightness", R.string.ha_brightness, icon = "mdi:brightness-6", category = EntityCategory.CONFIG),
+        min = 0f, max = 100f, step = 1f, unit = "%", mode = NumberMode.SLIDER,
+    ) { v -> main.post { settings.brightness = v.toInt().takeIf { it > 0 } ?: -1; changed() } }
+
     private val dim = NumberEntity(
         entityMeta("dim_brightness", R.string.ha_dim_brightness, icon = "mdi:brightness-4", category = EntityCategory.CONFIG),
         min = 1f, max = 100f, step = 1f, unit = "%", mode = NumberMode.SLIDER,
@@ -192,12 +204,16 @@ object Screen {
         min = 1f, max = 10000f, step = 1f, unit = "lx", mode = NumberMode.BOX,
     ) { v -> main.post { settings.wakeLightLux = v.toInt(); changed() } }
 
-    fun addTo(server: EspHomeServer, context: Context) {
-        listOf(light, mode, standbyDashboard, screensaverUrl, timeout, dim, night, nightStart, nightEnd).forEach { server.addEntity(it) }
-        val sm = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-        if (sm.getDefaultSensor(Sensor.TYPE_PROXIMITY) != null) server.addEntity(wakeProximity)
-        if (sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null) server.addEntity(wakeMotion)
-        if (sm.getDefaultSensor(Sensor.TYPE_LIGHT) != null) { server.addEntity(wakeLight); server.addEntity(wakeLightLux) }
+    fun addTo(server: EspHomeServer) {
+        listOf(light, brightness, standbyNow, mode, standbyDashboard, screensaverUrl, timeout, dim, night, nightStart, nightEnd).forEach { server.addEntity(it) }
+    }
+
+    /** The settings that need a sensor: added with it (see [DeviceSensors]). */
+    fun wakeEntities(sensorType: Int): List<Entity> = when (sensorType) {
+        Sensor.TYPE_PROXIMITY -> listOf(wakeProximity)
+        Sensor.TYPE_ACCELEROMETER -> listOf(wakeMotion)
+        Sensor.TYPE_LIGHT -> listOf(wakeLight, wakeLightLux)
+        else -> emptyList()
     }
 
     // ---- Wake by sensors (called on the sensors' thread) ----
@@ -424,6 +440,7 @@ object Screen {
         val url = SlimDashProbe.hideKey(settings.screensaverUrl).take(255)
         val sd = if (url.isEmpty()) NO_DASHBOARD else standbyDashboardTitle()
         val t = settings.standbyTimeoutSec.toFloat()
+        val b = settings.brightness.coerceAtLeast(0).toFloat()
         val d = settings.dimBrightness.toFloat()
         val n = settings.nightEnabled
         val s = settings.nightStart
@@ -435,6 +452,7 @@ object Screen {
         // Sending goes through the network: not on the main thread.
         io?.post {
             light.publish(state)
+            brightness.publish(b)
             mode.publish(m)
             standbyDashboard.publish(sd)
             screensaverUrl.publish(url)

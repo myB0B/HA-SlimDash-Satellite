@@ -99,6 +99,34 @@ class EspHomeServer(
         entities.add(entity)
     }
 
+    /**
+     * Adds [entity] and its [companions] only once it has a first value: Android declares hardware that some devices
+     * do not have, and their entities would stay "unknown" for ever. [known]: it had a value before, it is added now,
+     * as Home Assistant forgets (name, area…) an entity that is missing from the list. [onKnown]: to remember it.
+     */
+    fun addEntityOnceKnown(entity: StatefulEntity<*>, companions: List<Entity>, known: Boolean, onKnown: () -> Unit) {
+        val all = listOf(entity) + companions
+        if (known) return all.forEach { addEntity(it) }
+        entity.onFirstValue = {
+            all.forEach { addEntity(it) }
+            onKnown()
+            if (running) listAgain()
+        }
+    }
+
+    private val listingAgain = java.util.concurrent.atomic.AtomicBoolean()
+
+    /** Home Assistant reads the list when it connects: one reconnection for the entities that come together. */
+    private fun listAgain() {
+        if (!listingAgain.compareAndSet(false, true)) return
+        Thread({
+            Thread.sleep(LIST_AGAIN_MS)
+            listingAgain.set(false)
+            log(LogLevel.INFO, "New entities: Home Assistant reconnects to read them")
+            dropClients()
+        }, "esphome-list").apply { isDaemon = true }.start()
+    }
+
     fun start() {
         if (running) return
         val socket = ServerSocket()
@@ -292,6 +320,7 @@ class EspHomeServer(
     companion object {
         const val DEFAULT_PORT = 6053
         private const val MIN_PAUSE_MS = 10L
+        private const val LIST_AGAIN_MS = 1000L
         /** Passive scan (1) and raw advertisements (32): no connection to the devices. */
         private const val BLUETOOTH_FEATURES = 1 or 32
         private const val BLUETOOTH_BATCH = 16

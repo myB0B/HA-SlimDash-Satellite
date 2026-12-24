@@ -60,7 +60,7 @@ class BluetoothProxy(private val context: Context, private val settings: Setting
     fun addTo(server: EspHomeServer) {
         this.server = server
         server.addEntity(enabled)
-        server.addEntity(count)
+        server.addOnceKnown(settings, count)
         server.bluetoothMac = if (settings.bluetoothProxy) mac() else null
         server.onBluetoothListeners = { main.post { update() } }
     }
@@ -284,7 +284,8 @@ class BluetoothProxy(private val context: Context, private val settings: Setting
             (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
 
         fun supported(context: Context) = Build.VERSION.SDK_INT >= 21 &&
-            context.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE)
+            context.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE) &&
+            adapter(context) != null // some devices declare a Bluetooth they do not have
 
         fun permissions(): List<String> = when {
             Build.VERSION.SDK_INT >= 31 -> listOf(Manifest.permission.ACCESS_FINE_LOCATION,

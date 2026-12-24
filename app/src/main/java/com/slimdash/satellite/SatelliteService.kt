@@ -55,7 +55,7 @@ class SatelliteService : Service() {
         server = srv
         SatelliteBus.logger = { level, msg -> log(level, msg) }
         val sensors = DeviceSensors(this).also { this.sensors = it }
-        sensors.addTo(srv)
+        sensors.addTo(srv, settings)
         srv.addEntity(ButtonEntity(entityMeta("reload", R.string.ha_reload, icon = "mdi:refresh")) {
             SatelliteBus.onMain { SatelliteBus.display?.reloadPage() }
         })
@@ -67,7 +67,7 @@ class SatelliteService : Service() {
         val commands = DisplayCommands(settings) { level, msg -> log(level, msg) }.also { this.commands = it }
         commands.addTo(srv)
         commands.start()
-        Screen.addTo(srv, this)
+        Screen.addTo(srv)
         val sound = SoundSensor(this, settings) { level, msg -> log(level, msg) }.also { this.sound = it }
         sound.addTo(srv)
         sound.start()
@@ -90,6 +90,7 @@ class SatelliteService : Service() {
         Thread({
             // Home Assistant reads the dashboard options when it connects: get them first.
             try { commands.loadOptions() } catch (e: Throwable) { log(LogLevel.WARN, "Dashboard list unavailable: $e") }
+            sensors.awaitFirstValues()
             // After a restart with new settings, the previous server may still hold the port for a moment.
             var attempt = 0
             while (true) {
