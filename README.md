@@ -163,7 +163,8 @@ stable one is published.
 1. Open **Settings > Devices & services**. The device appears as discovered, under `slimdash-<name>`.
 2. Select **Add** and enter the encryption key. Scanning the QR code with your phone saves you typing it.
 
-If it is not discovered, add the **ESPHome** integration by hand with the device's IP address and port 6053.
+If it is not discovered, add the **ESPHome** integration by hand with the device's IP address and port 6053. The top of
+the local menu shows this address, for Wi-Fi as for a cable.
 
 **Give the device a fixed IP address** in your router: the live video and the manual setup use it.
 
@@ -299,7 +300,8 @@ of the page. These sources can be added, all **off by default**:
 | Camera | something moves in front of the camera | sensitivity, 1 to 100 % (50): higher detects more |
 | Sound | the sound gets louder than a level | threshold, 20 to 90 dB (65) |
 
-*Wake · Camera* turns the camera on by itself. *Wake · Sound* needs *Sound · Microphone enabled* to be on. Android asks for
+*Wake · Camera* turns the camera on by itself; it appears in Home Assistant with the other camera entities, once
+[the camera has given a picture](#camera-and-live-video). *Wake · Sound* needs *Sound · Microphone enabled* to be on. Android asks for
 the permission on the device the first time.
 
 Wake the screen from a motion sensor you already have:
@@ -591,7 +593,7 @@ swiped away, set the screen lock to *None*.
 
 | Problem | Try this |
 |---|---|
-| The device is not discovered | Check that both are on the same network, and that the router does not isolate Wi-Fi devices or block multicast. Otherwise add ESPHome by hand with the IP address and port 6053. |
+| The device is not discovered | Check that both are on the same network, and that the router does not isolate Wi-Fi devices or block multicast. A device connected by cable only needs version 0.6.3 or later. Otherwise add ESPHome by hand with the IP address and port 6053. |
 | Home Assistant refuses the key | Open *Device name, ESPHome key and PIN* in the local menu and enter the key shown there. A new installation makes a new key. |
 | "SlimDash is unreachable" | Check that SlimDash is started, and open the same address in a browser of the same network. |
 | "Access denied by SlimDash (HTTP 403)" | Check `access_key` and `allowed_networks` in the options of SlimDash. |
