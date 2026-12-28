@@ -19,6 +19,7 @@ import android.view.Surface
 import android.view.WindowManager
 import com.slimdash.satellite.esphome.BinarySensorEntity
 import com.slimdash.satellite.esphome.CameraEntity
+import com.slimdash.satellite.esphome.Entity
 import com.slimdash.satellite.esphome.EntityCategory
 import com.slimdash.satellite.esphome.EspHomeServer
 import com.slimdash.satellite.esphome.LogLevel
@@ -80,7 +81,14 @@ class CameraSensor(
         }
     }
 
+    /** What Android declares; some wall panels declare a camera they do not have, see [proven]. */
     val hasCamera: Boolean get() = Camera.getNumberOfCameras() > 0
+
+    /** The camera has given a real picture, now or in the past: only then does Home Assistant hear about it. */
+    private val proven: Boolean get() = settings.isKnown(motion.objectId)
+
+    /** The trial at start is over (or was not possible): see [changed]. */
+    @Volatile private var tried = false
 
     private val motion = BinarySensorEntity(entityMeta("motion", R.string.ha_motion, deviceClass = "motion"))
 
@@ -138,9 +146,17 @@ class CameraSensor(
 
     fun addTo(server: EspHomeServer) {
         if (!hasCamera) return
-        listOf(motion, image, enabled, wake, sensitivity, fps, resolution).forEach { server.addEntity(it) }
-        if (hasBothLenses()) server.addEntity(lens)
-        if (sound.hasMicrophone) server.addEntity(soundSwitch)
+        val others = arrayListOf<Entity>(image, enabled, wake, sensitivity, fps, resolution)
+        if (hasBothLenses()) others.add(lens)
+        if (sound.hasMicrophone) others.add(soundSwitch)
+        server.addOnceKnown(settings, motion, others)
+    }
+
+    /** Before the server starts: gives a camera not proven yet the time to do so. */
+    fun awaitTrial() {
+        if (!hasCamera || !permitted()) return
+        val until = SystemClock.elapsedRealtime() + TRIAL_MS
+        while (!proven && !tried && SystemClock.elapsedRealtime() < until) Thread.sleep(100)
     }
 
     fun start() {
@@ -182,13 +198,19 @@ class CameraSensor(
             }
             // The other lens was chosen, or another resolution is needed.
             if (camera != null && reopenNeeded()) close()
-            if (run && permitted()) open() else {
+            // Off, but never proven and already allowed: opened just long enough to get a picture, which is not kept.
+            val trial = !run && hasCamera && !proven && !tried && permitted()
+            if (run && permitted() || trial) open() else {
                 close()
-                motion.publish(if (run) null else false)
+                publishMotion(if (run) null else false)
             }
+            handler.removeCallbacks(endTrial)
+            if (trial) handler.postDelayed(endTrial, TRIAL_MS)
             serveVideo(run && permitted())
         }
     }
+
+    private val endTrial = Runnable { tried = true; changed() }
 
     private fun serveVideo(on: Boolean) {
         handler.removeCallbacks(serveAgain)
@@ -303,12 +325,12 @@ class CameraSensor(
             holding.enable()
             previous = null
             openedAt = SystemClock.elapsedRealtime()
-            if (motion.value == null) motion.publish(false) // not "unknown" until something moves
+            if (motion.value == null) publishMotion(false) // not "unknown" until something moves
             log(LogLevel.INFO, "Camera on (${if (isFront()) "front" else "back"}, ${width}x$height)")
         } catch (e: Exception) {
             log(LogLevel.WARN, "Camera unavailable ($e): new try in a minute")
             close()
-            motion.publish(null)
+            publishMotion(null)
             handler.postDelayed(retry, RETRY_MS)
         }
     }
@@ -375,6 +397,15 @@ class CameraSensor(
 
     private fun onFrame(data: ByteArray?, cam: Camera) {
         if (data == null) return
+        if (!proven && isPicture(data)) {
+            log(LogLevel.INFO, "The camera works: its entities are added")
+            motion.publish(false)
+        }
+        if (!settings.cameraEnabled) { // the trial at start
+            cam.addCallbackBuffer(data)
+            if (proven && !tried) endTrial.run()
+            return
+        }
         val now = SystemClock.elapsedRealtime()
         if (now - analysedAt >= ANALYSE_MS) {
             analysedAt = now
@@ -399,6 +430,13 @@ class CameraSensor(
         cam.addCallbackBuffer(data)
         val rate = if (video.watched) maxOf(settings.webcamFps, LIVE_FPS) else if (now < liveUntil) LIVE_FPS else 0
         if (rate != askedRate) setRate(cam, rate)
+    }
+
+    /** A real lens, even covered, gives some noise; a made-up camera gives one plain colour. */
+    private fun isPicture(nv21: ByteArray): Boolean {
+        val first = nv21[0]
+        for (i in 0 until width * height step 7) if (nv21[i] != first) return true
+        return false
     }
 
     /**
@@ -444,15 +482,18 @@ class CameraSensor(
         for (i in grid.indices) if (abs(grid[i] - prev[i] * scale) > cellDelta) changed++
         val needed = maxOf(1, Math.round(grid.size * (0.005f + 0.08f * loose)))
         if (changed >= needed) {
-            motion.publish(true)
+            publishMotion(true)
             handler.removeCallbacks(motionOff)
             handler.postDelayed(motionOff, HOLD_MS)
             Screen.onCameraMotion(true)
         }
     }
 
+    /** The first value is the proof that the camera exists, given by [onFrame] alone. */
+    private fun publishMotion(on: Boolean?) { if (proven) motion.publish(on) }
+
     private val motionOff = Runnable {
-        motion.publish(false)
+        publishMotion(false)
         Screen.onCameraMotion(false)
     }
 
@@ -588,6 +629,7 @@ class CameraSensor(
         private const val ANALYSE_MS = 500L
         private const val HOLD_MS = 10_000L
         private const val RETRY_MS = 60_000L
+        private const val TRIAL_MS = 6000L
         private const val WARM_UP_MS = 5_000L
     }
 }

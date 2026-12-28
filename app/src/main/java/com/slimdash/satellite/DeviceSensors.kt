@@ -25,8 +25,6 @@ import com.slimdash.satellite.esphome.SensorEntity
 import com.slimdash.satellite.esphome.StateClass
 import com.slimdash.satellite.esphome.StatefulEntity
 import com.slimdash.satellite.esphome.TextSensorEntity
-import java.net.Inet4Address
-import java.net.NetworkInterface
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -83,8 +81,8 @@ class DeviceSensors(private val context: Context) {
     private var expected = emptyList<StatefulEntity<*>>()
 
     fun addTo(server: EspHomeServer, settings: Settings) {
-        listOf(powerSource, screen, shown, url).forEach { server.addEntity(it) }
-        server.addOnceKnown(settings, battery, listOf(charging))
+        listOf(screen, shown, url).forEach { server.addEntity(it) }
+        server.addOnceKnown(settings, battery, listOf(charging, powerSource))
         listOf(batteryTemp, batteryVoltage, batteryHealth).forEach { server.addOnceKnown(settings, it) }
         if (sensor(Sensor.TYPE_LIGHT) != null) illuminance = SensorEntity(
             entityMeta("illuminance", R.string.ha_illuminance, deviceClass = "illuminance"), "lx")
@@ -286,7 +284,7 @@ class DeviceSensors(private val context: Context) {
         val info = wifi.connectionInfo
         val addr = info?.ipAddress ?: 0
         wifiSignal.publish(if (addr != 0) info!!.rssi.toFloat() else null)
-        ip.publish(if (addr != 0) "${addr and 0xFF}.${addr shr 8 and 0xFF}.${addr shr 16 and 0xFF}.${addr shr 24 and 0xFF}" else cableAddress())
+        ip.publish(LocalNetwork.address(context)?.hostAddress)
         cpu.percent()?.let { cpuLoad.publish(Math.round(it).toFloat()) }
         uptime.publish((SystemClock.elapsedRealtime() / 1000).toFloat())
         val mem = ActivityManager.MemoryInfo()
@@ -295,12 +293,6 @@ class DeviceSensors(private val context: Context) {
         val fs = StatFs(Environment.getDataDirectory().path)
         storageFree.publish(Math.round(fs.availableBytes / 1e8).toFloat() / 10f)
     }
-
-    /** IPv4 address of a device connected by cable. */
-    private fun cableAddress(): String? = NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
-        .filter { it.name.startsWith("eth") && it.isUp }
-        .flatMap { it.inetAddresses.toList() }
-        .firstOrNull { it is Inet4Address && !it.isLoopbackAddress }?.hostAddress
 
     companion object {
         private const val FIRST_VALUES_MS = 3000L

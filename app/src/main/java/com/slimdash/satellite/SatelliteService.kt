@@ -30,6 +30,7 @@ class SatelliteService : Service() {
     private var server: EspHomeServer? = null
     private var jmdns: JmDNS? = null
     private var multicastLock: WifiManager.MulticastLock? = null
+    @Volatile private var stopped = false
     private var sensors: DeviceSensors? = null
     private var commands: DisplayCommands? = null
     private var sound: SoundSensor? = null
@@ -91,6 +92,7 @@ class SatelliteService : Service() {
             // Home Assistant reads the dashboard options when it connects: get them first.
             try { commands.loadOptions() } catch (e: Throwable) { log(LogLevel.WARN, "Dashboard list unavailable: $e") }
             sensors.awaitFirstValues()
+            camera.awaitTrial()
             // After a restart with new settings, the previous server may still hold the port for a moment.
             var attempt = 0
             while (true) {
@@ -155,6 +157,7 @@ class SatelliteService : Service() {
     }
 
     override fun onDestroy() {
+        stopped = true
         SatelliteBus.logger = null
         SatelliteBus.kioskChangedLocally = null
         sensors?.stop()
@@ -175,19 +178,23 @@ class SatelliteService : Service() {
         super.onDestroy()
     }
 
+    /** Address of the device; after a boot, the app often starts before the network. Null once the service stops. */
+    private fun awaitAddress(): InetAddress? {
+        var waiting = false
+        while (!stopped) {
+            LocalNetwork.address(this)?.let { return it }
+            if (!waiting) log(LogLevel.WARN, "No network address yet: the mDNS announcement waits")
+            waiting = true
+            Thread.sleep(ADDRESS_RETRY_MS)
+        }
+        return null
+    }
+
     /** Announces _esphomelib._tcp so that Home Assistant discovers the device. */
-    @Suppress("DEPRECATION")
     private fun announce(info: DeviceInfo, srv: EspHomeServer) {
         val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         multicastLock = wifi.createMulticastLock("slimdash-mdns").apply { setReferenceCounted(false); acquire() }
-        val ip = wifi.connectionInfo?.ipAddress ?: 0
-        if (ip == 0) {
-            log(LogLevel.WARN, "No Wi-Fi address: mDNS announcement skipped")
-            return
-        }
-        val addr = InetAddress.getByAddress(byteArrayOf(
-            (ip and 0xFF).toByte(), (ip shr 8 and 0xFF).toByte(), (ip shr 16 and 0xFF).toByte(), (ip shr 24 and 0xFF).toByte()
-        ))
+        val addr = awaitAddress() ?: return
         val mdns = JmDNS.create(addr, info.name)
         val service = MdnsServiceInfo.create(
             "_esphomelib._tcp.local.", info.name, srv.port, 0, 0, EspHomeServer.mdnsTxt(info, srv.encrypted)
@@ -207,6 +214,7 @@ class SatelliteService : Service() {
     }
 
     companion object {
+        private const val ADDRESS_RETRY_MS = 5000L
         const val EXTRA_SHOW_DISPLAY = "show_display"
 
         /** Starts the service (foreground from Android 8); with [showDisplay], it also brings up the display. */

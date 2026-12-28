@@ -66,7 +66,7 @@ Home Assistant ── SlimDash (port 8099) ──── dashboard page ───
 | Android | 4.4 (API 19) or later |
 | Home Assistant | with the ESPHome integration (included in Home Assistant) |
 | SlimDash | installed, with at least one dashboard published |
-| Network | the device and Home Assistant on the same local network |
+| Network | the device and Home Assistant on the same local network, by Wi-Fi or by cable |
 
 Network ports:
 
@@ -153,7 +153,7 @@ The [changelog](CHANGELOG.md) tells what changes in each version.
 *App · Versions offered* (*Type of versions* in the local menu) chooses what the app looks for:
 
 - **Stable** (default): the versions published from the `main` branch;
-- **Dev**: also the test versions published from the `dev` branch, such as `0.6.3-dev1`. They are newer and less tested.
+- **Dev**: also the test versions published from the `dev` branch, such as `0.6.3-dev2`. They are newer and less tested.
 
 Android does not go back to an older version. When you return to *Stable*, the device keeps its test version until a newer
 stable one is published.
@@ -317,6 +317,10 @@ actions:
 
 ## Camera and live video
 
+**The first time**, turn the camera on in the local menu of the device (*Camera and video*), and allow it if Android asks.
+Its entities appear in Home Assistant once it has given a picture, because some wall panels declare a camera they do not
+have. From then on, Home Assistant can turn it on and off.
+
 The camera is **off by default**. *Camera · Enabled* turns on three things together:
 
 - **motion detection**: *Camera · Motion* stays on for 10 seconds after the last motion;
@@ -431,7 +435,8 @@ ESPHome tools, not in Home Assistant.
 Entities marked * exist only if the device has the hardware. Android sometimes declares a sensor or a battery that is not
 there (wall panels, TV boxes…), so the sensors and the battery appear in Home Assistant with their **first value**, and
 stay from then on. In the same way, *Sound · Level* appears once the microphone has been enabled, and *Bluetooth · Devices
-heard* once the proxy has listened. Home Assistant removes the entities that the app no longer lists.
+heard* once the proxy has listened. The **camera** entities appear once the camera has given a picture: see
+[Camera and live video](#camera-and-live-video). Home Assistant removes the entities that the app no longer lists.
 
 ### Screen and dashboard
 
@@ -504,7 +509,7 @@ heard* once the proxy has listened. Home Assistant removes the entities that the
 | Sensor · Humidity * | Capteur · Humidité | sensor | `humidity` | % |
 | Battery * | Batterie | sensor | `battery` | % |
 | Battery · Charging * | Batterie · En charge | binary sensor | `charging` | |
-| Battery · Power source | Batterie · Alimentation | sensor | `power_source` | AC, USB, Wireless, Battery, Other |
+| Battery · Power source * | Batterie · Alimentation | sensor | `power_source` | AC, USB, Wireless, Battery, Other |
 | Battery · Temperature * | Batterie · Température | sensor | `battery_temperature` | °C |
 | Battery · Voltage * | Batterie · Tension | sensor | `battery_voltage` | V |
 | Battery · Health * | Batterie · Santé | sensor | `battery_health` | Good, Overheat, Dead, Over voltage, Failure, Cold |
@@ -555,7 +560,9 @@ reach a server that allows only recent encryption; use `http://` for them.
 | Microphone | Sound level, sound of the video | Only when you turn them on |
 | Location, nearby devices | Required by Android for Bluetooth scans | Only for the Bluetooth proxy |
 
-- Camera, microphone and Bluetooth are **off until you turn them on**.
+- Camera, microphone and Bluetooth are **off until you turn them on**. One exception: if Android already allows the camera
+  (always the case before Android 6), the app opens it for a few seconds at most when it starts, to check that it exists.
+  That picture is neither kept nor sent, and this stops once the camera has worked.
 - Nothing is recorded on the device. The app sends nothing about you or your home outside your network. To look for an
   update, it asks GitHub for the latest version, as a browser would: GitHub sees your Internet address and the name of
   the app. Pages you choose to display from the Internet follow their own rules.
@@ -600,6 +607,7 @@ swiped away, set the screen lock to *None*.
 | The voice has the wrong accent | Set `language` in `tts.speak`. |
 | A sensor or the battery is missing in Home Assistant | It appears with its first value. If it never does, Android gives the app no value for it. |
 | The battery shows although the device has none | Its Android makes up a complete battery, which the app cannot tell from a real one: disable the entities in Home Assistant. |
+| The camera entities are missing in Home Assistant | Turn the camera on once in the local menu, and allow it. |
 | A button is "unknown" | Home Assistant shows this until the button is pressed for the first time. |
 | Few or no Bluetooth devices | Turn on the location of the device, and allow it for the app. |
 | You forgot the PIN | Uninstall the app and install it again: its settings are erased. |

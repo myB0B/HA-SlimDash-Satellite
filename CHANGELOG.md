@@ -11,11 +11,14 @@ notes on the [releases page](https://github.com/myB0B/HA-SlimDash-Satellite/rele
 
 **Changed**
 - *Sound · Level* appears in Home Assistant once the microphone has been enabled, and *Bluetooth · Devices heard* once the proxy has listened.
+- The camera entities appear in Home Assistant once the camera has given a picture. The first time, turn it on in the local menu of the device.
 
 **Fixed**
 - Sensors, battery and Bluetooth that Android declares but the device does not have no longer appear as "unknown" in Home Assistant, which removes the old entities by itself. This helps wall panels and TV boxes.
+- A camera that Android declares but the device does not have no longer appears, nor *Battery · Power source* on a device without a battery.
 - *Camera · Motion* is no longer "unknown" until the first movement.
-- *Device · IP address* works on devices connected by cable.
+- Devices connected by cable only are discovered by Home Assistant, find Home Assistant during the setup, and show their address in the local menu and in *Device · IP address*.
+- A device whose network comes after the app, at boot, is announced as soon as it is connected.
 
 ## 0.6.2 (2026-12-21)
 

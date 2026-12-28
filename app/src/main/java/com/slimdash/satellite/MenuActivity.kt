@@ -8,7 +8,6 @@ import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.net.Uri
-import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -168,7 +167,7 @@ class MenuActivity : Activity() {
         col.addFull(Ui.title(this, getString(R.string.menu_title)))
         val url = Uri.parse(settings.dashboardUrl).buildUpon().clearQuery().build().toString()
         col.addFull(Ui.text(this, getString(R.string.menu_info,
-            settings.friendlyName, settings.deviceName, wifiAddress(), url, BuildConfigCompat.versionName(this)), 14f))
+            settings.friendlyName, settings.deviceName, localAddress(), url, BuildConfigCompat.versionName(this)), 14f))
         col.item(getString(R.string.menu_reload), 12) {
             SatelliteBus.display?.reloadPage()
             finish()
@@ -691,7 +690,7 @@ class MenuActivity : Activity() {
     }
 
     private fun showWebcamAddress() {
-        val address = "rtsp://${wifiAddress()}:${RtspServer.PORT}${RtspServer.PATH}"
+        val address = "rtsp://${localAddress()}:${RtspServer.PORT}${RtspServer.PATH}"
         AlertDialog.Builder(this)
             .setTitle(R.string.webcam_address)
             .setMessage(getString(R.string.webcam_info, address))
@@ -768,10 +767,5 @@ class MenuActivity : Activity() {
         private val LUX_THRESHOLDS = listOf(1, 2, 5, 10, 20, 30, 50, 75, 100, 150, 200, 300, 500, 1000, 2000, 5000, 10000)
     }
 
-    @Suppress("DEPRECATION")
-    private fun wifiAddress(): String {
-        val ip = (applicationContext.getSystemService(WIFI_SERVICE) as WifiManager).connectionInfo?.ipAddress ?: 0
-        if (ip == 0) return "—"
-        return "${ip and 0xFF}.${ip shr 8 and 0xFF}.${ip shr 16 and 0xFF}.${ip shr 24 and 0xFF}"
-    }
+    private fun localAddress() = LocalNetwork.address(this)?.hostAddress ?: "—"
 }

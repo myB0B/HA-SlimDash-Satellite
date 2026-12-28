@@ -7,7 +7,6 @@ import android.text.Html
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
-import java.net.InetAddress
 import java.net.URL
 import java.net.URLEncoder
 import javax.jmdns.JmDNS
@@ -37,14 +36,9 @@ object SlimDashProbe {
     }
 
     /** Home Assistant servers announced on the local network, as IPv4 addresses. */
-    @Suppress("DEPRECATION")
     fun discoverHomeAssistant(context: Context, timeoutMs: Long = 5000): List<String> {
         val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-        val ip = wifi.connectionInfo?.ipAddress ?: 0
-        if (ip == 0) return emptyList()
-        val addr = InetAddress.getByAddress(byteArrayOf(
-            (ip and 0xFF).toByte(), (ip shr 8 and 0xFF).toByte(), (ip shr 16 and 0xFF).toByte(), (ip shr 24 and 0xFF).toByte()
-        ))
+        val addr = LocalNetwork.address(context) ?: return emptyList()
         val lock = wifi.createMulticastLock("slimdash-search").apply { setReferenceCounted(false); acquire() }
         var mdns: JmDNS? = null
         try {
