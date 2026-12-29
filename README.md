@@ -153,7 +153,7 @@ The [changelog](CHANGELOG.md) tells what changes in each version.
 *App · Versions offered* (*Type of versions* in the local menu) chooses what the app looks for:
 
 - **Stable** (default): the versions published from the `main` branch;
-- **Dev**: also the test versions published from the `dev` branch, such as `0.6.3-dev2`. They are newer and less tested.
+- **Dev**: also the test versions published from the `dev` branch, such as `0.6.3-dev3`. They are newer and less tested.
 
 Android does not go back to an older version. When you return to *Stable*, the device keeps its test version until a newer
 stable one is published.
@@ -547,8 +547,9 @@ and its SHA-256 fingerprint and asks you. Accept it only if it is your server.
 - If the certificate changes, the app refuses it and asks again.
 - To review or forget it, use *Certificate of…* in the local menu.
 
-These accepted certificates are for pages only: the speaker does not use them. Very old devices may also be unable to
-reach a server that allows only recent encryption; use `http://` for them.
+The speaker uses these accepted certificates too. Android 4.4 lacks the encryption that recent servers want, so there the
+app makes the HTTPS connections of the speaker and of the search for dashboards itself, up to TLS 1.3. The pages are still
+loaded by Android's own web view: if one does not open over HTTPS, use `http://`.
 
 ## Permissions, privacy and security
 

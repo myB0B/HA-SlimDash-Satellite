@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.PowerManager
@@ -37,6 +38,9 @@ class Speaker(private val context: Context, private val log: (LogLevel, String) 
     private var muted = false
     /** Players whose media is loaded (pause and start are allowed only then). */
     private val prepared = HashSet<MediaPlayer>()
+    private var relay: HttpsRelay? = null
+    /** Local addresses given to the players whose media goes through [relay]. */
+    private val relayed = HashMap<MediaPlayer, String>()
 
     private val entity = MediaPlayerEntity(
         entityMeta("speaker", R.string.ha_speaker, icon = "mdi:speaker"),
@@ -61,6 +65,7 @@ class Speaker(private val context: Context, private val log: (LogLevel, String) 
         handler.post {
             release(music); music = null
             release(announce); announce = null
+            relay?.close(); relay = null
         }
         thread.quitSafely()
     }
@@ -158,7 +163,7 @@ class Speaker(private val context: Context, private val log: (LogLevel, String) 
             true
         }
         try {
-            setDataSource(url)
+            setDataSource(source(this, url))
             prepareAsync()
         } catch (e: Exception) {
             log(LogLevel.WARN, "Speaker: cannot play ${shortUrl(url)} ($e)")
@@ -166,9 +171,18 @@ class Speaker(private val context: Context, private val log: (LogLevel, String) 
         }
     }
 
+    /** The address [p] reads: through the app when Android's player cannot make this HTTPS connection. */
+    private fun source(p: MediaPlayer, url: String): String {
+        val server = Certs.server(url) ?: return url
+        if (Build.VERSION.SDK_INT >= 21 && Certs.accepted(server) == null) return url
+        val r = relay ?: HttpsRelay { log(LogLevel.WARN, it) }.also { relay = it }
+        return r.address(url).also { relayed[p] = it }
+    }
+
     private fun release(p: MediaPlayer?) {
         if (p == null) return
         prepared.remove(p)
+        relayed.remove(p)?.let { relay?.forget(it) }
         try { p.stop() } catch (_: Exception) {}
         p.release()
     }
@@ -195,7 +209,7 @@ class Speaker(private val context: Context, private val log: (LogLevel, String) 
 
     private fun publish() {
         val state = when {
-            announce != null -> MediaState.ANNOUNCING
+            announce != null -> MediaState.PLAYING // as ESPHome does: Home Assistant does not know ANNOUNCING
             music == null -> MediaState.IDLE
             musicPaused -> MediaState.PAUSED
             else -> MediaState.PLAYING

@@ -19,6 +19,9 @@ notes on the [releases page](https://github.com/myB0B/HA-SlimDash-Satellite/rele
 - *Camera · Motion* is no longer "unknown" until the first movement.
 - Devices connected by cable only are discovered by Home Assistant, find Home Assistant during the setup, and show their address in the local menu and in *Device · IP address*.
 - A device whose network comes after the app, at boot, is announced as soon as it is connected.
+- The speaker plays `https://` media on Android 4.4, and from servers whose certificate you accepted in the app. Thanks to [@rydzus](https://github.com/rydzus) ([#2](https://github.com/myB0B/HA-SlimDash-Satellite/issues/2)).
+- On Android 4.4, the app reaches `https://` servers that accept only recent encryption (AES-GCM, TLS 1.3), for the speaker and the list of dashboards.
+- During an announcement, the speaker shows as playing in Home Assistant, which reported an error before. Thanks to [@rydzus](https://github.com/rydzus) too.
 
 ## 0.6.2 (2026-12-21)
 

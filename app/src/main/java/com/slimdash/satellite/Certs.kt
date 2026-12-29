@@ -10,8 +10,6 @@ import android.net.http.SslCertificate
 import android.net.http.SslError
 import android.os.Build
 import java.io.ByteArrayInputStream
-import java.net.InetAddress
-import java.net.Socket
 import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.cert.CertificateException
@@ -19,8 +17,6 @@ import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLContext
-import javax.net.ssl.SSLSocket
-import javax.net.ssl.SSLSocketFactory
 import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 
@@ -120,8 +116,8 @@ object Certs {
 
             override fun getAcceptedIssuers(): Array<X509Certificate> = system.acceptedIssuers
         }
-        val ssl = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) }
-        c.sslSocketFactory = if (Build.VERSION.SDK_INT < 21) Tls12(ssl.socketFactory) else ssl.socketFactory
+        c.sslSocketFactory = if (Build.VERSION.SDK_INT < 21) ModernTls(trust)
+            else SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) }.socketFactory
         // The accepted certificate may carry another name (an IP address, for example).
         c.setHostnameVerifier { host, session ->
             val certificate = session.peerCertificates.firstOrNull() as? X509Certificate
@@ -136,23 +132,6 @@ object Certs {
     private val system: X509TrustManager by lazy {
         TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
             .apply { init(null as KeyStore?) }.trustManagers.filterIsInstance<X509TrustManager>().first()
-    }
-
-    /** Android 4.4 knows TLS 1.2 but does not offer it by default, and many servers want nothing older. */
-    private class Tls12(private val f: SSLSocketFactory) : SSLSocketFactory() {
-        private fun on(s: Socket) = s.apply {
-            (this as? SSLSocket)?.let { it.enabledProtocols = arrayOf("TLSv1", "TLSv1.1", "TLSv1.2") }
-        }
-        override fun getDefaultCipherSuites(): Array<String> = f.defaultCipherSuites
-        override fun getSupportedCipherSuites(): Array<String> = f.supportedCipherSuites
-        override fun createSocket() = on(f.createSocket())
-        override fun createSocket(s: Socket, host: String, port: Int, autoClose: Boolean) = on(f.createSocket(s, host, port, autoClose))
-        override fun createSocket(host: String, port: Int) = on(f.createSocket(host, port))
-        override fun createSocket(host: String, port: Int, local: InetAddress, localPort: Int) =
-            on(f.createSocket(host, port, local, localPort))
-        override fun createSocket(host: InetAddress, port: Int) = on(f.createSocket(host, port))
-        override fun createSocket(host: InetAddress, port: Int, local: InetAddress, localPort: Int) =
-            on(f.createSocket(host, port, local, localPort))
     }
 
     // ---- Dialog ----
