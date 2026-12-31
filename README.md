@@ -194,7 +194,7 @@ with a slider, or typed in the field beside it. Changes made from Home Assistant
 
 | Section | Contents |
 |---|---|
-| Dashboard shown | Choose the SlimDash server and the dashboard · Dashboard zoom · Certificate of the server (HTTPS only) |
+| Dashboard shown | Screen dashboard (a dashboard, a view or another address) · Change the SlimDash server · Dashboard zoom · Certificate of the server (HTTPS only) |
 | Display and brightness | Screen rotation · Brightness · Brightness at night and on the screensaver · Night hours |
 | Standby | What standby shows · Allow turning the screen off · Delay before standby · Screensaver dashboard · Screensaver zoom |
 | Automatic wake-up | Someone comes close · The device moves · The room lights up · Noise · The camera sees movement, with their thresholds |
@@ -209,8 +209,9 @@ the app again to come back.
 
 ## Dashboard
 
-- **Changing the dashboard:** use the *Dashboard* list in Home Assistant, or type any address in *Dashboard · Address*.
-  The page must start with `http://` or `https://`; it does not have to be a SlimDash page.
+- **Changing the dashboard:** use the *Dashboard · Page* list in Home Assistant, or *Screen dashboard* in the local menu. The
+  list has every dashboard, then each of its other views as *dashboard · view*.
+- **Another page:** type its address in *Dashboard · Address*, or choose *Other address…* in the local menu. The page must start with `http://` or `https://`; it does not have to be a SlimDash page.
 - The access key of SlimDash is never sent to Home Assistant. If you type the address of a dashboard of the same
   SlimDash, the app adds the key by itself.
 - **New dashboards** appear in the list within 15 minutes, or after a restart of the app.
@@ -231,7 +232,7 @@ triggers:
 actions:
   - action: select.select_option
     target:
-      entity_id: select.kitchen_dashboard
+      entity_id: select.kitchen_dashboard_page
     data:
       option: Security
 ```
@@ -296,9 +297,12 @@ of the page. These sources can be added, all **off by default**:
 |---|---|---|
 | Proximity | a hand or a person comes close, usually a few centimetres | |
 | Vibration | the device is touched or moved | |
-| Light | the light rises above a level: someone turned the lamp on | threshold, 1 to 10000 lx (50) |
+| Light | the light rises above a level: someone turned the lamp on | threshold, 1 to 10000 lx (50); can be inverted |
 | Camera | something moves in front of the camera | sensitivity, 1 to 100 % (50): higher detects more |
 | Sound | the sound gets louder than a level | threshold, 20 to 90 dB (65) |
+
+With *Wake · Light inverted*, the screen wakes when the light falls below the threshold instead: someone turned the lamp
+off, or night comes. A fall in the 3 seconds after standby starts does not count, as it can come from the screen itself.
 
 *Wake · Camera* turns the camera on by itself; it appears in Home Assistant with the other camera entities, once
 [the camera has given a picture](#camera-and-live-video). *Wake · Sound* needs *Sound · Microphone enabled* to be on. Android asks for
@@ -332,6 +336,10 @@ The camera is **off by default**. *Camera · Enabled* turns on three things toge
 ```
 rtsp://<device address>:8554/video
 ```
+
+The **resolution** applies to this video and to the live view of the *Camera* entity in Home Assistant, while one of them is
+open: the picture stops for a moment when the camera changes size. The rest of the time, for motion detection and still
+images, the camera stays at 640x480.
 
 While the video is being watched, the screen shows a red **● Camera live**.
 
@@ -450,7 +458,7 @@ heard* once the proxy has listened. The **camera** entities appear once the came
 | Screen · Rotation | Écran · Rotation | select | `rotation` | Follow Android, Auto-rotate, Portrait, Landscape, Portrait (upside down), Landscape (upside down) |
 | Screen · Brightness | Écran · Luminosité | number | `brightness` | 0 (as Android) to 100 %, by day |
 | Screen · Zoom | Écran · Zoom | number | `zoom` | 50 to 200 % |
-| Dashboard | Dashboard | select | `dashboard` | dashboards of SlimDash |
+| Dashboard · Page | Dashboard · Page | select | `dashboard` | dashboards and their views |
 | Dashboard · Address | Dashboard · Adresse | text | `url` | any `http://` or `https://` address |
 | Dashboard · Current address | Dashboard · Adresse affichée | sensor | `current_url` | |
 | Dashboard · Shown | Dashboard · Affiché | binary sensor | `dashboard_shown` | off when another app is in front |
@@ -477,6 +485,7 @@ heard* once the proxy has listened. The **camera** entities appear once the came
 | Wake · Vibration * | Réveil · Vibration | switch | `wake_on_motion` | |
 | Wake · Light * | Réveil · Lumière | switch | `wake_on_light` | |
 | Wake · Light threshold * | Réveil · Lumière, seuil | number | `wake_light_threshold` | 1 to 10000 lx |
+| Wake · Light inverted * | Réveil · Lumière, inversée | switch | `wake_light_inverted` | wakes when the light falls below the threshold |
 | Wake · Camera * | Réveil · Caméra | switch | `wake_on_camera_motion` | turns the camera on |
 | Wake · Camera, sensitivity * | Réveil · Caméra, sensibilité | number | `motion_sensitivity` | 1 to 100 % |
 | Wake · Sound * | Réveil · Son | switch | `wake_on_sound` | |

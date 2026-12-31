@@ -193,6 +193,8 @@ class MenuActivity : Activity() {
     }
 
     private fun dashboard(col: LinearLayout) = page(col) {
+        col.item(getString(R.string.menu_dashboard_page) + " · " +
+            (Screen.dashboardTitle(settings.dashboardUrl) ?: SlimDashProbe.hideKey(settings.dashboardUrl))) { chooseDashboard() }
         col.item(getString(R.string.menu_dashboard)) { startActivity(SetupActivity.intent(this)) }
         col.item(getString(R.string.menu_zoom) + " · ${settings.zoomPercent} %") {
             chooseZoom(R.string.menu_zoom, settings.zoomPercent) { settings.zoomPercent = it }
@@ -245,12 +247,16 @@ class MenuActivity : Activity() {
             screenChanged()
         }
         if (hasSensor(Sensor.TYPE_LIGHT)) {
-            col.item(onOff(R.string.wake_light, settings.wakeOnLight)) {
+            col.item(onOff(if (settings.wakeLightInverted) R.string.wake_dark else R.string.wake_light, settings.wakeOnLight)) {
                 settings.wakeOnLight = !settings.wakeOnLight
                 screenChanged()
             }
             col.item(getString(R.string.wake_light_threshold) + " · ${settings.wakeLightLux} lx") {
                 enterValue(R.string.wake_light_threshold, LUX_THRESHOLDS, 1..10000, settings.wakeLightLux, "lx") { settings.wakeLightLux = it }
+            }
+            col.item(onOff(R.string.wake_light_inverted, settings.wakeLightInverted)) {
+                settings.wakeLightInverted = !settings.wakeLightInverted
+                screenChanged()
             }
         }
         if (hasMicrophone) {
@@ -641,23 +647,53 @@ class MenuActivity : Activity() {
             .show()
     }
 
-    private fun editScreensaverUrl() {
-        val field = Ui.field(this, "http://…", SlimDashProbe.hideKey(settings.screensaverUrl),
+    /** The page of the screen: a dashboard of SlimDash, one of its views, or another address. */
+    private fun chooseDashboard() {
+        val all = Screen.dashboards.entries.toList()
+        if (all.isEmpty()) return editDashboardUrl() // SlimDash not reached yet
+        val title = Screen.dashboardTitle(settings.dashboardUrl)
+        val checked = if (title != null) all.indexOfFirst { it.key == title } else all.size
+        val labels = all.map { it.key } + getString(R.string.screensaver_other)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.menu_dashboard_page)
+            .setSingleChoiceItems(labels.toTypedArray(), checked) { d, i ->
+                d.dismiss()
+                if (i == all.size) editDashboardUrl()
+                else Screen.address(all[i].value)?.let { settings.dashboardUrl = it; displayChanged() }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun editDashboardUrl() =
+        editAddress(R.string.menu_dashboard_page, R.string.dashboard_help, settings.dashboardUrl, optional = false) {
+            settings.dashboardUrl = it
+            displayChanged()
+        }
+
+    private fun editScreensaverUrl() =
+        editAddress(R.string.menu_screensaver_url, R.string.screensaver_help, settings.screensaverUrl, optional = true) {
+            Screen.setStandbyAddress(it)
+            screenChanged()
+        }
+
+    /** The address of a page, shown without the access key of SlimDash, which is added back. */
+    private fun editAddress(title: Int, help: Int, current: String, optional: Boolean, set: (String) -> Unit) {
+        val field = Ui.field(this, "http://…", SlimDashProbe.hideKey(current),
             android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI)
         val pad = Ui.dp(this, 20)
         val box = android.widget.FrameLayout(this).apply { setPadding(pad, pad / 2, pad, 0); addView(field) }
         AlertDialog.Builder(this)
-            .setTitle(R.string.menu_screensaver_url)
-            .setMessage(R.string.screensaver_help)
+            .setTitle(title)
+            .setMessage(help)
             .setView(box)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 val text = field.text.toString().trim()
-                val address = if (text.isEmpty()) "" else SlimDashProbe.withKey(text, settings.dashboardUrl)
+                val address = if (text.isEmpty() && optional) "" else SlimDashProbe.withKey(text, settings.slimdashUrl)
                 if (address == null) {
                     android.widget.Toast.makeText(this, R.string.url_invalid, android.widget.Toast.LENGTH_LONG).show()
                 } else {
-                    Screen.setStandbyAddress(address)
-                    screenChanged()
+                    set(address)
                 }
             }
             .setNegativeButton(android.R.string.cancel, null)

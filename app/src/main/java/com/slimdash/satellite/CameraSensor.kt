@@ -60,6 +60,8 @@ class CameraSensor(
     private var lastFrameAt = 0L
     /** Until then Home Assistant shows the camera live: frames are kept at its pace. */
     @Volatile private var liveUntil = 0L
+    /** Until then a live view is open in Home Assistant (not a mere still image): it gets the chosen resolution. */
+    @Volatile private var viewedUntil = 0L
 
     private var previous: IntArray? = null
     private var analysedAt = 0L
@@ -92,7 +94,7 @@ class CameraSensor(
 
     private val motion = BinarySensorEntity(entityMeta("motion", R.string.ha_motion, deviceClass = "motion"))
 
-    private val image = CameraEntity(entityMeta("camera", R.string.ha_camera), paceMs = LIVE_MS) { snapshot() }
+    private val image = CameraEntity(entityMeta("camera", R.string.ha_camera), paceMs = LIVE_MS, onLive = { viewed() }) { snapshot() }
 
     private val enabled = SwitchEntity(
         entityMeta("camera_enabled", R.string.ha_camera_enabled, icon = "mdi:webcam", category = EntityCategory.CONFIG)
@@ -141,6 +143,19 @@ class CameraSensor(
     }
 
     private val followViewers = Runnable { if (camera != null && reopenNeeded()) changed() }
+
+    /** Home Assistant asks for the next picture of a live view (network thread). */
+    private fun viewed() {
+        val now = SystemClock.elapsedRealtime()
+        val starts = now >= viewedUntil
+        viewedUntil = now + VIEWED_FOR_MS
+        if (starts) handler.post(viewStarts)
+        handler.removeCallbacks(viewEnds)
+        handler.postDelayed(viewEnds, VIEWED_FOR_MS + 100)
+    }
+
+    private val viewStarts = Runnable { if (camera != null && reopenNeeded()) changed() }
+    private val viewEnds = Runnable { if (camera != null && reopenNeeded()) changed() }
 
     private fun reopenNeeded() = cameraId != pickCamera() || openedFor != wantedResolution()
 
@@ -355,8 +370,8 @@ class CameraSensor(
         motionOff.run()
     }
 
-    /** The chosen one while someone watches the video: motion detection and still images do with the default one. */
-    private fun wantedResolution(): String = if (video.watched) settings.webcamResolution else DEFAULT_RESOLUTION
+    /** The chosen one while someone watches, the video or in Home Assistant: motion detection and still images do with the default one. */
+    private fun wantedResolution(): String = if (video.watched || SystemClock.elapsedRealtime() < viewedUntil) settings.webcamResolution else DEFAULT_RESOLUTION
 
     private fun pickCamera(): Int {
         val wanted = if (settings.cameraBack) Camera.CameraInfo.CAMERA_FACING_BACK else Camera.CameraInfo.CAMERA_FACING_FRONT
@@ -601,6 +616,8 @@ class CameraSensor(
         private const val LIVE_FPS = 10
         private const val LIVE_MS = 1000L / LIVE_FPS
         private const val LIVE_FOR_MS = 2_000L
+        /** Longer than the camera takes to open again: the next request comes only after a picture. */
+        private const val VIEWED_FOR_MS = 6_000L
         private const val ENCODER_RETRY_MS = 10_000L
         private const val FIRST_FRAME_MS = 4_000L
         private const val LENS_BACK_MS = 3_000L

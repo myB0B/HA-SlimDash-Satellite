@@ -1,6 +1,5 @@
 package com.slimdash.satellite
 
-import android.net.Uri
 import android.os.Handler
 import android.os.HandlerThread
 import com.slimdash.satellite.esphome.ButtonEntity
@@ -21,19 +20,16 @@ class DisplayCommands(private val settings: Settings, private val log: (LogLevel
     private val handler = Handler(thread.looper)
     private var server: EspHomeServer? = null
 
-    /** Option shown in Home Assistant → dashboard name in SlimDash. */
-    @Volatile private var names: Map<String, String> = emptyMap()
-
-    private val dashboard = SelectEntity(entityMeta("dashboard", R.string.ha_dashboard, icon = "mdi:view-dashboard"), emptyList()) { label ->
-        val name = names[label]
-        val (base, key) = SlimDashProbe.split(settings.dashboardUrl) ?: return@SelectEntity
-        if (name == null) return@SelectEntity
-        log(LogLevel.INFO, "Dashboard set to '$name' by Home Assistant")
-        apply(SlimDashProbe.dashboardUrl(base, name, key))
+    private val dashboard = SelectEntity(
+        entityMeta("dashboard", R.string.ha_dashboard, icon = "mdi:view-dashboard", category = EntityCategory.CONFIG), emptyList(),
+    ) { label ->
+        val address = Screen.dashboards[label]?.let { Screen.address(it) } ?: return@SelectEntity
+        log(LogLevel.INFO, "Dashboard set to '$label' by Home Assistant")
+        apply(address)
     }
 
     private val url = TextEntity(entityMeta("url", R.string.ha_url, icon = "mdi:web", category = EntityCategory.CONFIG), maxLength = 255) { text ->
-        val address = SlimDashProbe.withKey(text.trim(), settings.dashboardUrl)
+        val address = SlimDashProbe.withKey(text.trim(), settings.slimdashUrl)
         if (address == null) {
             log(LogLevel.WARN, "URL refused (http:// or https:// expected): $text")
             publishStates() // Home Assistant shows the address in use again
@@ -131,40 +127,51 @@ class DisplayCommands(private val settings: Settings, private val log: (LogLevel
 
     /** True when the options changed. Keeps the previous list when SlimDash cannot be reached. */
     private fun refreshOptions(): Boolean {
-        val (base, key) = SlimDashProbe.split(settings.dashboardUrl) ?: return false
-        val r = when (val result = SlimDashProbe.listDashboards(base, key)) {
+        var address = settings.dashboardUrl
+        var (base, key) = SlimDashProbe.split(address) ?: return false
+        var result = SlimDashProbe.listDashboards(base, key)
+        val known = SlimDashProbe.split(settings.slimdashUrl)
+        if (!hasDashboards(result) && known != null && known.first != base) { // the page shown is not of SlimDash
+            address = settings.slimdashUrl
+            base = known.first
+            key = known.second
+            result = SlimDashProbe.listDashboards(base, key)
+        }
+        val r = when (result) {
             is SlimDashProbe.Result.Ok -> result
             is SlimDashProbe.Result.Failed -> { log(LogLevel.WARN, "Dashboard list unavailable: ${result.reason}"); return false }
             else -> return false
         }
+        if (hasDashboards(r)) settings.slimdashUrl = address
         val titles = r.dashboards.groupingBy { it.title }.eachCount()
         // Titles may repeat ("SlimDash" twice): then the name tells them apart.
         val map = LinkedHashMap<String, String>()
         for (d in r.dashboards) map[if (titles[d.title] == 1) d.title else "${d.title} (${d.name})"] = d.name
-        val pages = standbyPages(base, key, r.dashboards, map)
-        val changed = map.keys.toList() != dashboard.options || pages.keys.toList() != Screen.dashboards.keys.toList()
-        names = map
-        dashboard.options = map.keys.toList()
+        val pages = pages(base, key, r.dashboards, map)
+        val changed = pages.keys.toList() != dashboard.options
+        dashboard.options = pages.keys.toList()
         Screen.setDashboards(pages)
         return changed
     }
 
-    /** Standby may show any view: "SlimDash" (its first view), then "SlimDash · Weather"... */
-    private fun standbyPages(
+    private fun hasDashboards(r: SlimDashProbe.Result) = r is SlimDashProbe.Result.Ok && r.dashboards.isNotEmpty()
+
+    /** Every view can be chosen: "SlimDash" (its first view), then "SlimDash · Weather"... */
+    private fun pages(
         base: String, key: String, dashboards: List<SlimDashProbe.Dashboard>, titles: Map<String, String>,
-    ): Map<String, Screen.StandbyPage> {
-        val pages = LinkedHashMap<String, Screen.StandbyPage>()
+    ): Map<String, Screen.DashboardPage> {
+        val pages = LinkedHashMap<String, Screen.DashboardPage>()
         for ((title, name) in titles) {
             val views = SlimDashProbe.listViews(base, key, dashboards.first { it.name == name })
             if (views == null) { // no answer: the views known so far stay
                 val known = Screen.dashboards.filterValues { it.name == name }
-                pages.putAll(known.ifEmpty { mapOf(title to Screen.StandbyPage(name, null, true)) })
+                pages.putAll(known.ifEmpty { mapOf(title to Screen.DashboardPage(name, null, true)) })
                 continue
             }
-            pages[title] = Screen.StandbyPage(name, views.firstOrNull()?.id, true)
+            pages[title] = Screen.DashboardPage(name, views.firstOrNull()?.id, true)
             for (v in views.drop(1)) {
                 val label = "$title · ${v.title}"
-                pages[if (label in pages) "$label (${v.id})" else label] = Screen.StandbyPage(name, v.id, false)
+                pages[if (label in pages) "$label (${v.id})" else label] = Screen.DashboardPage(name, v.id, false)
             }
         }
         return pages
@@ -172,10 +179,7 @@ class DisplayCommands(private val settings: Settings, private val log: (LogLevel
 
     private fun publishStates() {
         val current = settings.dashboardUrl
-        val split = SlimDashProbe.split(current)
-        val path = Uri.parse(current).pathSegments
-        val name = if (split != null && path.size == 1) path[0] else null
-        dashboard.publish(names.entries.firstOrNull { it.value == name }?.key)
+        dashboard.publish(Screen.dashboardTitle(current))
         url.publish(SlimDashProbe.hideKey(current).take(255))
         autoReload.publish(settings.autoReloadSec.toFloat())
         rotation.publish(DisplayOptions.rotation(settings).haLabel)

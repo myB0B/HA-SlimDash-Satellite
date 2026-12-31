@@ -83,7 +83,9 @@
     <string name="section_device">Appareil et connexion à Home Assistant</string>
     <string name="section_updates">Mises à jour de l\'app</string>
     <string name="menu_reload">Recharger le dashboard</string>
-    <string name="menu_dashboard">Choisir le serveur SlimDash et le dashboard</string>
+    <string name="menu_dashboard_page">Dashboard de l\'écran</string>
+    <string name="dashboard_help">Adresse de la page affichée sur l\'écran : un dashboard, ou une autre page.</string>
+    <string name="menu_dashboard">Changer de serveur SlimDash</string>
     <string name="menu_device">Nom de l\'appareil, clé ESPHome et code PIN</string>
     <string name="menu_block_swipes">Bloquer les barres d\'Android (glissements depuis les bords)</string>
     <string name="menu_launcher">Définir l\'app comme écran d\'accueil Android</string>
@@ -125,7 +127,9 @@
     <string name="wake_proximity">Réveiller à l\'approche d\'une personne</string>
     <string name="wake_motion">Réveiller quand l\'appareil bouge</string>
     <string name="wake_light">Réveiller quand la pièce s\'éclaire</string>
+    <string name="wake_dark">Réveiller quand la pièce s\'assombrit</string>
     <string name="wake_light_threshold">Luminosité de la pièce qui réveille</string>
+    <string name="wake_light_inverted">Inverser le réveil par la lumière</string>
     <string name="sound_sensor">Mesurer le niveau de bruit (micro)</string>
     <string name="wake_sound">Réveiller au bruit</string>
     <string name="wake_sound_threshold">Niveau de bruit qui réveille</string>
@@ -168,7 +172,7 @@
     <string name="ha_rotation">Écran · Rotation</string>
     <string name="ha_brightness">Écran · Luminosité</string>
     <string name="ha_zoom">Écran · Zoom</string>
-    <string name="ha_dashboard">Dashboard</string>
+    <string name="ha_dashboard">Dashboard · Page</string>
     <string name="ha_url">Dashboard · Adresse</string>
     <string name="ha_current_url">Dashboard · Adresse affichée</string>
     <string name="ha_dashboard_shown">Dashboard · Affiché</string>
@@ -189,6 +193,7 @@
     <string name="ha_wake_on_motion">Réveil · Vibration</string>
     <string name="ha_wake_on_light">Réveil · Lumière</string>
     <string name="ha_wake_light_threshold">Réveil · Lumière, seuil</string>
+    <string name="ha_wake_light_inverted">Réveil · Lumière, inversée</string>
     <string name="ha_wake_on_camera_motion">Réveil · Caméra</string>
     <string name="ha_wake_on_sound">Réveil · Son</string>
     <string name="ha_wake_sound_threshold">Réveil · Son, seuil</string>

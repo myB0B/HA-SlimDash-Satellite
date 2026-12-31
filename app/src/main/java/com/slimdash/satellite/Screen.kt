@@ -97,7 +97,7 @@ object Screen {
     ) { text ->
         main.post {
             val t = text.trim()
-            val address = if (t.isEmpty()) "" else SlimDashProbe.withKey(t, settings.dashboardUrl)
+            val address = if (t.isEmpty()) "" else SlimDashProbe.withKey(t, settings.slimdashUrl)
             if (address == null) log(LogLevel.WARN, "Screensaver URL refused (http:// or https:// expected): $text")
             else setStandbyAddress(address)
             changed()
@@ -105,10 +105,10 @@ object Screen {
     }
 
     /** A view of a SlimDash dashboard; [first]: the one shown when the address names no view. */
-    class StandbyPage(val name: String, val view: String?, val first: Boolean)
+    class DashboardPage(val name: String, val view: String?, val first: Boolean)
 
-    /** What standby can show, title → page (read by DisplayCommands, empty until then). */
-    @Volatile var dashboards: Map<String, StandbyPage> = emptyMap()
+    /** What the screen and standby can show, title → page (read by DisplayCommands, empty until then). */
+    @Volatile var dashboards: Map<String, DashboardPage> = emptyMap()
         private set
 
     /** The same as the screensaver URL, chosen among the dashboards of SlimDash. */
@@ -117,20 +117,15 @@ object Screen {
         listOf(NO_DASHBOARD),
     ) { label -> main.post { setStandbyDashboard(if (label == NO_DASHBOARD) null else dashboards[label] ?: return@post) } }
 
-    fun setDashboards(map: Map<String, StandbyPage>) {
+    fun setDashboards(map: Map<String, DashboardPage>) {
         dashboards = map
         standbyDashboard.options = listOf(NO_DASHBOARD) + map.keys
         main.post { publish() }
     }
 
     /** Main thread. Choosing a dashboard also selects the screensaver mode, the only one that shows it. */
-    fun setStandbyDashboard(page: StandbyPage?) {
-        if (page == null) {
-            settings.screensaverUrl = ""
-        } else {
-            val (base, key) = SlimDashProbe.split(settings.dashboardUrl) ?: return
-            setStandbyAddress(SlimDashProbe.dashboardUrl(base, page.name, key, if (page.first) null else page.view))
-        }
+    fun setStandbyDashboard(page: DashboardPage?) {
+        if (page == null) settings.screensaverUrl = "" else setStandbyAddress(address(page) ?: return)
         changed()
     }
 
@@ -140,11 +135,19 @@ object Screen {
         if (address.isNotEmpty() && settings.standbyMode != MODE_SCREENSAVER) setMode(MODE_SCREENSAVER)
     }
 
+    /** Address of a page of the list, with the access key. */
+    fun address(page: DashboardPage): String? {
+        val (base, key) = SlimDashProbe.split(settings.slimdashUrl) ?: return null
+        return SlimDashProbe.dashboardUrl(base, page.name, key, if (page.first) null else page.view)
+    }
+
     /** Title of the dashboard and view shown in standby; null for another page. */
-    fun standbyDashboardTitle(): String? {
-        val url = settings.screensaverUrl
+    fun standbyDashboardTitle(): String? = dashboardTitle(settings.screensaverUrl)
+
+    /** Title of the dashboard and view of an address; null for a page that is not in the list. */
+    fun dashboardTitle(url: String): String? {
         if (url.isEmpty()) return null
-        if (SlimDashProbe.split(url)?.first != SlimDashProbe.split(settings.dashboardUrl)?.first) return null
+        if (SlimDashProbe.split(url)?.first != SlimDashProbe.split(settings.slimdashUrl)?.first) return null
         val uri = android.net.Uri.parse(url)
         val name = uri.pathSegments.singleOrNull() ?: return null
         val view = uri.getQueryParameter("view")
@@ -204,6 +207,10 @@ object Screen {
         min = 1f, max = 10000f, step = 1f, unit = "lx", mode = NumberMode.BOX,
     ) { v -> main.post { settings.wakeLightLux = v.toInt(); changed() } }
 
+    private val wakeLightInverted = SwitchEntity(
+        entityMeta("wake_light_inverted", R.string.ha_wake_light_inverted, icon = "mdi:lightbulb-off-outline", category = EntityCategory.CONFIG)
+    ) { on -> main.post { settings.wakeLightInverted = on; changed() } }
+
     fun addTo(server: EspHomeServer) {
         listOf(light, brightness, standbyNow, mode, standbyDashboard, screensaverUrl, timeout, dim, night, nightStart, nightEnd).forEach { server.addEntity(it) }
     }
@@ -212,7 +219,7 @@ object Screen {
     fun wakeEntities(sensorType: Int): List<Entity> = when (sensorType) {
         Sensor.TYPE_PROXIMITY -> listOf(wakeProximity)
         Sensor.TYPE_ACCELEROMETER -> listOf(wakeMotion)
-        Sensor.TYPE_LIGHT -> listOf(wakeLight, wakeLightLux)
+        Sensor.TYPE_LIGHT -> listOf(wakeLight, wakeLightLux, wakeLightInverted)
         else -> emptyList()
     }
 
@@ -250,9 +257,12 @@ object Screen {
     fun onLight(lux: Float) {
         if (!::settings.isInitialized) return
         val below = lux < settings.wakeLightLux
-        val rose = luxBelow == true && !below
+        val before = luxBelow
         luxBelow = below
-        if (rose && settings.wakeOnLight) main.post { wakeBySensor("light (${Math.round(lux)} lx)") }
+        if (!settings.wakeOnLight || before == null || before == below || below != settings.wakeLightInverted) return
+        // The screen going dark takes its own light away: that is not the room getting darker.
+        if (below && SystemClock.elapsedRealtime() - sleptAt < OWN_LIGHT_MS) return
+        main.post { wakeBySensor("light (${Math.round(lux)} lx)") }
     }
 
     // ---- Life cycle (main thread) ----
@@ -449,6 +459,7 @@ object Screen {
         val wm = settings.wakeOnMotion
         val wl = settings.wakeOnLight
         val lux = settings.wakeLightLux.toFloat()
+        val li = settings.wakeLightInverted
         // Sending goes through the network: not on the main thread.
         io?.post {
             light.publish(state)
@@ -465,6 +476,7 @@ object Screen {
             wakeMotion.publish(wm)
             wakeLight.publish(wl)
             wakeLightLux.publish(lux)
+            wakeLightInverted.publish(li)
         }
     }
 
@@ -525,6 +537,8 @@ object Screen {
     }
 
     private const val TICK_MS = 1000L
+    /** After standby starts, how long a fall of the light may come from the screen itself. */
+    private const val OWN_LIGHT_MS = 3000L
 
     /** Device admin, used only to turn the screen off (lockNow). */
     object Admin {

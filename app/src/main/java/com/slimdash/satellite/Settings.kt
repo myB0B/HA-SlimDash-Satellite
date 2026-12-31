@@ -16,6 +16,14 @@ class Settings(context: Context) {
         get() = prefs.getString("dashboard_url", "") ?: ""
         set(v) { prefs.edit().putString("dashboard_url", v.trim()).apply() }
 
+    /**
+     * The last address whose SlimDash gave its list of dashboards: the way back, with its access key, when
+     * [dashboardUrl] is a page of another site.
+     */
+    var slimdashUrl: String
+        get() = prefs.getString("slimdash_url", null) ?: dashboardUrl
+        set(v) { if (v != prefs.getString("slimdash_url", null)) prefs.edit().putString("slimdash_url", v).apply() }
+
     /** Friendly name shown in Home Assistant, e.g. "Cuisine". */
     var friendlyName: String
         get() = prefs.getString("friendly_name", "") ?: ""
@@ -94,6 +102,10 @@ class Settings(context: Context) {
     var wakeOnLight: Boolean
         get() = prefs.getBoolean("wake_light", false)
         set(v) { prefs.edit().putBoolean("wake_light", v).apply() }
+    /** The other way round: the light wakes the screen when it falls below [wakeLightLux]. */
+    var wakeLightInverted: Boolean
+        get() = prefs.getBoolean("wake_light_inverted", false)
+        set(v) { prefs.edit().putBoolean("wake_light_inverted", v).apply() }
     /** The light wakes the screen when it rises above this level (the room light turned on). */
     var wakeLightLux: Int
         get() = prefs.getInt("wake_light_lux", 50)
@@ -129,7 +141,7 @@ class Settings(context: Context) {
     var webcamFps: Int
         get() = prefs.getInt("webcam_fps", 10)
         set(v) { prefs.edit().putInt("webcam_fps", v.coerceIn(1, 15)).apply() }
-    /** One of [CameraSensor.resolutions], for example "640x480"; used while someone watches the video. */
+    /** One of [CameraSensor.resolutions], for example "640x480"; used while someone watches, the video or in Home Assistant. */
     var webcamResolution: String
         get() = prefs.getString("webcam_resolution", null) ?: CameraSensor.DEFAULT_RESOLUTION
         set(v) { prefs.edit().putString("webcam_resolution", v).apply() }

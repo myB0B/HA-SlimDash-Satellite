@@ -303,7 +303,10 @@ class EspHomeServer(
                     sendCameraImages()
                 }
                 Msg.SUBSCRIBE_LOGS_REQUEST -> logLevel = ProtoMessage(p.data).uint32(1)
-                Msg.CAMERA_IMAGE_REQUEST -> sendCameraImages()
+                Msg.CAMERA_IMAGE_REQUEST -> {
+                    if (ProtoMessage(p.data).bool(2)) entities.forEach { (it as? CameraEntity)?.onLive?.invoke() }
+                    sendCameraImages()
+                }
                 else -> {
                     // A command for an entity, or a message we do not support (ignored, as ESPHome does).
                     val m = ProtoMessage(p.data)

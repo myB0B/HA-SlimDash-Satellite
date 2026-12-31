@@ -422,6 +422,8 @@ class CameraEntity(
     meta: EntityMeta,
     /** Shortest time between two images: a live view asks for the next one as soon as it has one. */
     val paceMs: Long = 1000,
+    /** Home Assistant shows a live view, not one still image. The request does not say of which camera. */
+    val onLive: () -> Unit = {},
     val capture: () -> ByteArray?,
 ) : Entity(meta) {
     override fun listEntitiesPacket() = Packet(Msg.LIST_ENTITIES_CAMERA, proto {

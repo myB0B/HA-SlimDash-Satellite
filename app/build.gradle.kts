@@ -17,8 +17,8 @@ android {
         applicationId = "com.slimdash.satellite"
         minSdk = 19
         targetSdk = 36
-        versionCode = 70
-        versionName = "0.6.3-dev3"
+        versionCode = 74
+        versionName = "0.6.3-dev7"
         multiDexEnabled = true
         // Where the app looks for its new versions (-PupdateRepo=owner/name to change it).
         resValue("string", "update_repo", project.findProperty("updateRepo") as String? ?: "myB0B/HA-SlimDash-Satellite")

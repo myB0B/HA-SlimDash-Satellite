@@ -84,7 +84,9 @@
     <string name="section_device">Device and connection to Home Assistant</string>
     <string name="section_updates">App updates</string>
     <string name="menu_reload">Reload the dashboard</string>
-    <string name="menu_dashboard">Choose the SlimDash server and the dashboard</string>
+    <string name="menu_dashboard_page">Screen dashboard</string>
+    <string name="dashboard_help">Address of the page shown on the screen: a dashboard, or another page.</string>
+    <string name="menu_dashboard">Change the SlimDash server</string>
     <string name="menu_device">Device name, ESPHome key and PIN</string>
     <string name="menu_block_swipes">Block the Android bars (swipes from the edges)</string>
     <string name="menu_launcher">Set the app as the Android home screen</string>
@@ -126,7 +128,9 @@
     <string name="wake_proximity">Wake when someone comes close</string>
     <string name="wake_motion">Wake when the device moves</string>
     <string name="wake_light">Wake when the room lights up</string>
+    <string name="wake_dark">Wake when the room gets dark</string>
     <string name="wake_light_threshold">Room light that wakes</string>
+    <string name="wake_light_inverted">Invert the wake by light</string>
     <string name="sound_sensor">Measure the noise level (microphone)</string>
     <string name="wake_sound">Wake on noise</string>
     <string name="wake_sound_threshold">Noise level that wakes</string>
@@ -169,7 +173,7 @@
     <string name="ha_rotation">Screen · Rotation</string>
     <string name="ha_brightness">Screen · Brightness</string>
     <string name="ha_zoom">Screen · Zoom</string>
-    <string name="ha_dashboard">Dashboard</string>
+    <string name="ha_dashboard">Dashboard · Page</string>
     <string name="ha_url">Dashboard · Address</string>
     <string name="ha_current_url">Dashboard · Current address</string>
     <string name="ha_dashboard_shown">Dashboard · Shown</string>
@@ -190,6 +194,7 @@
     <string name="ha_wake_on_motion">Wake · Vibration</string>
     <string name="ha_wake_on_light">Wake · Light</string>
     <string name="ha_wake_light_threshold">Wake · Light threshold</string>
+    <string name="ha_wake_light_inverted">Wake · Light inverted</string>
     <string name="ha_wake_on_camera_motion">Wake · Camera</string>
     <string name="ha_wake_on_sound">Wake · Sound</string>
     <string name="ha_wake_sound_threshold">Wake · Sound threshold</string>
